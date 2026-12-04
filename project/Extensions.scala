@@ -1,5 +1,7 @@
-import sbt.Keys._
-import sbt._
+import sbt.*
+import sbt.Keys.*
+
+import sbtmatrixsources.ProjectMatrixRows.*
 
 object Extensions {
 
@@ -22,19 +24,6 @@ object Extensions {
     (ThisBuild / baseDirectory).value,
     projectMatrixBaseDirectory.value,
   ))
-
-  private def platformSources(
-      platform: VirtualAxis.PlatformAxis,
-      version: String,
-      ss: Seq[Def.SettingsDefinition],
-  ) = ideSkip(platform, version) ++ ss.flatMap(_.settings)
-
-  private def jvmSources(v: String, ss: Seq[Def.SettingsDefinition]) =
-    platformSources(VirtualAxis.jvm, v, ss)
-  private def jsSources(v: String, ss: Seq[Def.SettingsDefinition]) =
-    platformSources(VirtualAxis.js, v, ss)
-  private def nativeSources(v: String, ss: Seq[Def.SettingsDefinition]) =
-    platformSources(VirtualAxis.native, v, ss)
 
   /* a test binary commits a bytemap of a sixteenth of its maximum heap before
    * it runs, and Windows cannot overcommit; the maximum defaults to the memory
@@ -102,28 +91,32 @@ object Extensions {
   implicit class ProjectMatrixExtensions(private val self: ProjectMatrix)
       extends AnyVal {
 
-    // one row at a time, so each one knows the version it is built for
-    def crossJvm(ss: Def.SettingsDefinition*): ProjectMatrix = ScalaVersions
-      .foldLeft(self)((m, v) => m.jvmPlatform(Seq(v), jvmSources(v, ss)))
+    private def crossRows(platform: VirtualAxis.PlatformAxis)(
+        configure: String => Project => Project,
+    ): ProjectMatrix = self.addPlatformsBy(platform)(ScalaVersions *)((p, v) =>
+      configure(v.scalaVersion).andThen(_.settings(ideSkip(p, v.scalaVersion))),
+    )
 
-    def crossJs(ss: Def.SettingsDefinition*): ProjectMatrix = ScalaVersions
-      .foldLeft(self)((m, v) => m.jsPlatform(Seq(v), jsSources(v, ss)))
+    private def cross(
+        platform: VirtualAxis.PlatformAxis,
+        ss: Seq[Def.SettingsDefinition],
+    ) = crossRows(platform)(_ => _.settings(ss *))
 
-    def crossNative(ss: Def.SettingsDefinition*): ProjectMatrix = ScalaVersions
-      .foldLeft(self)((m, v) =>
-        m.nativePlatform(Seq(v), nativeSources(v, ss) ++ nativeHeap),
-      )
+    def crossJvm(ss: Def.SettingsDefinition*): ProjectMatrix =
+      cross(VirtualAxis.jvm, ss)
+
+    def crossJs(ss: Def.SettingsDefinition*): ProjectMatrix =
+      cross(VirtualAxis.js, ss)
+
+    def crossNative(ss: Def.SettingsDefinition*): ProjectMatrix =
+      cross(VirtualAxis.native, ss :+ nativeHeap)
 
     // a JVM row for a project laid out the standard way, not as a crossProject
-    def crossJvmPlain: ProjectMatrix = ScalaVersions
-      .foldLeft(self)((m, v) => m.jvmPlatform(Seq(v), ideSkip(VirtualAxis.jvm, v)))
+    def crossJvmPlain: ProjectMatrix = crossJvm()
 
     // one row per Scala version, for rows that name their own dependencies
     def crossJvmRows(configure: String => Project => Project): ProjectMatrix =
-      ScalaVersions.foldLeft(self) { (m, v) =>
-        val func = configure(v).andThen(_.settings(jvmSources(v, Nil)))
-        m.jvmPlatform(Seq(v), Nil, func)
-      }
+      crossRows(VirtualAxis.jvm)(configure)
 
   }
 
