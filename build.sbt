@@ -188,15 +188,20 @@ def typesafeSettings = Def.settings(
 lazy val typesafe = projectMatrix.in(file("metaconfig-typesafe-config"))
   .defaultAxes().settings(typesafeSettings).crossJvmPlain.dependsOn(core)
 
+// sconfig 2.2 has no 2.12 artifact
+def sconfigVersion = Def
+  .setting(if (scalaBinaryVersion.value == "2.12") "2.1.0" else "2.2.0")
+
 def sconfigSettings = Def.settings(
   sharedSettings,
   mimaSettings,
   moduleName := "metaconfig-sconfig",
   description := "Integration for HOCON using ekrich/sconfig.",
-  libraryDependencies += ("org.ekrich" %% "sconfig" % "2.0.0").excludeAll(
-    "org.scala-lang.modules" %
-      s"scala-collection-compat_${scalaBinaryVersion.value}",
-  ),
+  libraryDependencies += ("org.ekrich" %% "sconfig" % sconfigVersion.value)
+    .excludeAll(
+      "org.scala-lang.modules" %
+        s"scala-collection-compat_${scalaBinaryVersion.value}",
+    ),
 )
 
 def sjavatime = Def
