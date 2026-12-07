@@ -70,6 +70,8 @@ val languageAgnosticCompatibilityPolicy: ProblemFilter = _.matchName
 
 lazy val sharedSettings = Def.settings(
   scalacOptions ++= { if (isScala3.value) Nil else Seq("-Yrangepos") },
+  // Scala 2 accepts the Scala 3 syntax that the formatter writes
+  scalacOptions ++= { if (isScala3.value) Nil else Seq("-Xsource:3") },
   scalacOptions += {
     if (isScala213.value || isScala3.value) "-Wunused:imports"
     else "-Ywarn-unused-import"

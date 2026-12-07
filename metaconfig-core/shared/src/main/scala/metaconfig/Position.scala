@@ -53,7 +53,7 @@ sealed abstract class Position { pos =>
 object Position {
 
   case object None extends Position {
-    def input = Input.None
+    def input: Input.None.type = Input.None
     def start = -1
     def startLine = -1
     def startColumn = -1
