@@ -22,7 +22,7 @@ object SConfig2Class {
 
   def gimmeConf(config: Config): Configured[Conf] = gimmeSafeConf(config)
 
-  private[sconfig] def gimmeSafeConf(
+  private[metaconfig] def gimmeSafeConf(
       config: => Config,
       input: Option[Input] = None,
   ): Configured[Conf] = {

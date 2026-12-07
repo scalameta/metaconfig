@@ -64,7 +64,10 @@ commands += Command.command("taskready") { s =>
 
 val languageAgnosticCompatibilityPolicy: ProblemFilter = _.matchName
   .exists { fullName =>
-    fullName.startsWith("metaconfig.") && !fullName.contains(".internal.") &&
+    fullName.startsWith("metaconfig.") &&
+    // a client compiled against a deprecated parser implicit calls NotGiven
+    (!fullName.contains(".internal.") ||
+      fullName.startsWith("metaconfig.internal.NotGiven")) &&
     !fullName.startsWith("metaconfig.cli")
   }
 

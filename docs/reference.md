@@ -59,7 +59,7 @@ You need an implicit `MetaconfigParser` to convert HOCON into `Conf`. Assuming
 you depend on the `metaconfig-typesafe-config` module,
 
 ```scala mdoc
-import metaconfig.typesafeconfig._
+import metaconfig.TypesafeConfigImplicits._
 Conf.parseString("""
 a.b.c = 2
 a.d = [ 1, 2, 3 ]
@@ -69,10 +69,10 @@ Conf.parseFile(new java.io.File(".scalafmt.conf"))
 ```
 
 Note. The example above is JVM-only. For a Scala.js alternative, depend on the
-`metaconfig-sconfig` module and replace `metaconfig.typesafeconfig` with
+`metaconfig-sconfig` module and replace `metaconfig.TypesafeConfigImplicits` with
 
 ```scala
-import metaconfig.sconfig._
+import metaconfig.SConfigImplicits._
 ```
 
 ## Conf.printHocon

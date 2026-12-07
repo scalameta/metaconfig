@@ -1,6 +1,7 @@
 package metaconfig.typesafeconfig
 
 import metaconfig.Generators.argConfShow
+import metaconfig.TypesafeConfigImplicits.*
 import metaconfig.{Conf, ConfShow}
 
 import org.scalacheck.Prop.forAll
