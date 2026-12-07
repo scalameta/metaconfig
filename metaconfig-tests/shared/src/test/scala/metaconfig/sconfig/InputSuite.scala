@@ -50,4 +50,8 @@ class InputSuite extends FunSuite {
     )
   }
 
+  test("Conf.parseString in the package, without an import") {
+    assertEquals(compileErrors("""Conf.parseString("a = 1")"""), "")
+  }
+
 }

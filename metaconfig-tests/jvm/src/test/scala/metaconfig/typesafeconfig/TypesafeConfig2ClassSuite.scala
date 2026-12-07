@@ -83,4 +83,8 @@ class TypesafeConfig2ClassSuite extends munit.FunSuite {
     val cPos = obtainedObj.field("c").get.pos
     assertEquals(cPos.lineContent.replace("\n", "").replace("\r", ""), "c = bar")
   }
+
+  test("Conf.parseString in the package, without an import") {
+    assertEquals(compileErrors("""Conf.parseString("a = 1")"""), "")
+  }
 }
