@@ -20,15 +20,15 @@ inThisBuild(List(
   useSuperShell := false,
   organization := smorg,
   licenses :=
-    Seq("Apache-2.0" -> url("http://www.apache.org/licenses/LICENSE-2.0")),
-  homepage := Some(url("https://github.com/scalameta/metaconfig")),
+    Seq("Apache-2.0" -> uri("http://www.apache.org/licenses/LICENSE-2.0")),
+  homepage := Some(uri("https://github.com/scalameta/metaconfig")),
   autoAPIMappings := true,
-  apiURL := Some(url("https://github.com/scalameta/metaconfig")),
+  apiURL := Some(uri("https://github.com/scalameta/metaconfig")),
   developers += Developer(
     "olafurpg",
     "Ólafur Páll Geirsson",
     "olafurpg@gmail.com",
-    url("https://geirsson.com"),
+    uri("https://geirsson.com"),
   ),
   resolvers += Resolver.sonatypeCentralSnapshots,
   // munit and scalacheck pull older test-interface builds than the Native
