@@ -96,7 +96,7 @@ object Input {
 
     def parse(path: Predef.String*)(implicit
         parser: MetaconfigParser,
-    ): Configured[Conf] = parse.andThen(_.getNestedConf(path: _*))
+    ): Configured[Conf] = parse.andThen(_.getNestedConf(path*))
 
   }
 

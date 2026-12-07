@@ -1,6 +1,6 @@
 package metaconfig
 
-import metaconfig.Extractors._
+import metaconfig.Extractors.*
 import metaconfig.generic.{Setting, Settings}
 import metaconfig.internal.{CliParser, ConfGet, ConfPatch, HoconPrinter}
 
@@ -28,13 +28,13 @@ sealed abstract class Conf extends Product with Serializable {
       default: T,
   ): Configured[T] = ConfGet.getOrElse(this, default, setting.allNames)
   def get[T: ConfDecoder](path: String, extraNames: String*): Configured[T] =
-    ConfGet.get(this, path, extraNames: _*)
+    ConfGet.get(this, path, extraNames*)
   def getOrElse[T: ConfDecoder](path: String, extraNames: String*)(
       default: T,
   ): Configured[T] = ConfGet.getOrElse(this, default, path +: extraNames)
 
   def getNested[T: ConfDecoder](keys: String*): Configured[T] = ConfGet
-    .getNested(this, keys: _*)
+    .getNested(this, keys*)
 }
 
 object Conf {
@@ -53,14 +53,14 @@ object Conf {
   def apply(value: Int): Num = Num(value)
   def apply(value: BigDecimal): Num = Num(value)
   def apply(value: String): Str = Str(value)
-  def nameOf(value: sourcecode.Text[_]): Str = {
+  def nameOf(value: sourcecode.Text[?]): Str = {
     val src = value.source
     Str(src.substring(src.lastIndexOf('.') + 1))
   }
   def nameOfCond(
       flag: Boolean,
-      valueT: => sourcecode.Text[_],
-      valueF: => sourcecode.Text[_],
+      valueT: => sourcecode.Text[?],
+      valueF: => sourcecode.Text[?],
   ): Str = if (flag) nameOf(valueT) else nameOf(valueF)
 
   def parseCliArgs[T: Settings](args: List[String]): Configured[Conf] =
@@ -287,7 +287,7 @@ object Conf {
       keys.headOption match {
         case None => Configured.Ok(conf)
         case Some(key) => getConf(key) match {
-            case Configured.Ok(v) => v.getNestedConf(keys.tail: _*)
+            case Configured.Ok(v) => v.getNestedConf(keys.tail*)
             case x => x
           }
       }
@@ -300,7 +300,7 @@ object Conf {
 }
 
 object ConfOps {
-  import Conf._
+  import Conf.*
   def withPos(conf: Conf, newPos: Position): Conf = conf match {
     case Conf.Obj(value) =>
       // Subtyping case classes is bad, but I'm too lazy and I couldn't find a less

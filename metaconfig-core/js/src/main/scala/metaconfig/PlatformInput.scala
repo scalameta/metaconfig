@@ -2,7 +2,7 @@ package metaconfig
 
 import java.nio.file.Path
 
-import scala.meta.internal.io._
+import scala.meta.internal.io.*
 
 private[metaconfig] object PlatformInput {
 

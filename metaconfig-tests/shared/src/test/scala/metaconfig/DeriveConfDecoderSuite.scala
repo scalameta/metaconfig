@@ -1,6 +1,6 @@
 package metaconfig
 
-import metaconfig.Conf._
+import metaconfig.Conf.*
 
 class DeriveConfDecoderSuite extends munit.FunSuite {
 

@@ -1,6 +1,6 @@
 package metaconfig.internal
 
-import metaconfig._
+import metaconfig.*
 import metaconfig.generic.Settings
 
 import scala.annotation.tailrec
@@ -24,7 +24,7 @@ object SectionRenameDecoder {
       dec: ConfDecoder[A],
       renames: List[annotation.SectionRename],
   ): ConfDecoder[A] = dec match {
-    case x: Decoder[_] =>
+    case x: Decoder[?] =>
       if (x.renames eq renames) dec else apply(x.dec, x.renames ++ renames)
     case _ => new Decoder[A](dec, renames.distinct)
   }
@@ -34,7 +34,7 @@ object SectionRenameDecoder {
       dec: ConfDecoderExT[S, A],
       renames: List[annotation.SectionRename],
   ): ConfDecoderExT[S, A] = dec match {
-    case x: DecoderEx[_, _] =>
+    case x: DecoderEx[?, ?] =>
       if (x.renames eq renames) dec
       else apply(x.asInstanceOf[DecoderEx[S, A]].dec, x.renames ++ renames)
     case _ => new DecoderEx[S, A](dec, renames.distinct)
@@ -47,7 +47,7 @@ object SectionRenameDecoder {
       ev: Settings[A],
   ): ConfDecoderExT[S, A] = fromSettings(ev, dec)(apply[S, A])
 
-  private def fromSettings[D](ev: Settings[_], obj: D)(
+  private def fromSettings[D](ev: Settings[?], obj: D)(
       f: (D, List[annotation.SectionRename]) => D,
   ): D = {
     val list = ev.annotations.collect { case x: annotation.SectionRename => x }
@@ -82,11 +82,11 @@ object SectionRenameDecoder {
   )(conf: Conf): Conf = values match {
     case head :: rest =>
       val oldName = head.oldNameAsSeq
-      val merged = head.convert(conf.getNestedConf(oldName: _*)) match {
+      val merged = head.convert(conf.getNestedConf(oldName*)) match {
         case null => conf
         case conv =>
-          val del = Conf.Obj.empty.nestedWithin(oldName: _*)
-          val add = conv.nestedWithin(head.newNameAsSeq: _*)
+          val del = Conf.Obj.empty.nestedWithin(oldName*)
+          val add = conv.nestedWithin(head.newNameAsSeq*)
           // remove on right (takes precedence), append on left (doesn't)
           ConfOps.merge(add, ConfOps.merge(conf, del))
       }

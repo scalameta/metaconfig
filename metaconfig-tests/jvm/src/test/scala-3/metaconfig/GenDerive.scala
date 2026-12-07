@@ -1,5 +1,5 @@
 package metaconfig
-import org.scalacheck._
+import org.scalacheck.*
 
 import shapeless3.deriving.*
 

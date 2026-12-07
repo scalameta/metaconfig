@@ -116,11 +116,11 @@ object Settings {
   }
 
   @inline
-  def validate(settings: Settings[_]): Seq[String] = validate(settings.settings)
+  def validate(settings: Settings[?]): Seq[String] = validate(settings.settings)
 
   @tailrec
   private def get(name: String, rest: List[String])(
-      settings: Settings[_],
+      settings: Settings[?],
   ): Option[Setting] = settings.get(name) match {
     case None => None
     case Some(setting) =>

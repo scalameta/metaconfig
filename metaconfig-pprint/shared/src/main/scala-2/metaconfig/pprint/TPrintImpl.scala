@@ -38,7 +38,7 @@ object TPrintLowPri {
   def typePrintImpl[T: c.WeakTypeTag](c: Context): c.Expr[TPrint[T]] = {
     // Used to provide "empty string" values in quasiquotes
 
-    import c.universe._
+    import c.universe.*
     val tpe = weakTypeOf[T]
     val rendered = typePrintImplRec(c)(tpe, rightMost = true).render
     val res = c.Expr[TPrint[T]](
@@ -59,7 +59,7 @@ object TPrintLowPri {
   def typePrintImplRec0[T](
       c: Context,
   )(tpe: c.Type, rightMost: Boolean): (fansi.Str, WrapType) = {
-    import c.universe._
+    import c.universe.*
     def printSymString(s: Symbol) =
       if (s.name.decodedName.toString.startsWith("_$")) "_"
       else s.name.decodedName.toString.stripSuffix(".type")

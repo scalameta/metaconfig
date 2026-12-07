@@ -1,6 +1,6 @@
 package metaconfig.cli
 
-import metaconfig.annotation._
+import metaconfig.annotation.*
 import metaconfig.generic.Surface
 import metaconfig.{ConfDecoder, ConfEncoder}
 

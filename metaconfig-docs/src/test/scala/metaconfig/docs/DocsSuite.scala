@@ -1,7 +1,7 @@
 package metaconfig.docs
 
-import metaconfig._
-import metaconfig.annotation._
+import metaconfig.*
+import metaconfig.annotation.*
 import metaconfig.generic.Surface
 
 class DocsSuite extends munit.FunSuite {

@@ -1,8 +1,8 @@
 package metaconfig.cli
 
-import metaconfig._
-import metaconfig.annotation._
-import metaconfig.generic._
+import metaconfig.*
+import metaconfig.annotation.*
+import metaconfig.generic.*
 import metaconfig.internal.CliParser
 
 case class TabCompleteOptions(

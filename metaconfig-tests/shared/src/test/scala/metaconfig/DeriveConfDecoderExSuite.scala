@@ -1,6 +1,6 @@
 package metaconfig
 
-import metaconfig.Conf._
+import metaconfig.Conf.*
 
 class DeriveConfDecoderExSuite extends munit.FunSuite {
 
@@ -127,7 +127,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       Right(HasOption(Some(2))),
     )
 
-    def getMsg(c: Configured[_]) = c.getError.msg
+    def getMsg(c: Configured[?]) = c.getError.msg
 
     assertEquals(
       getMsg(either.read(None, Obj("c" -> Num(3)))),

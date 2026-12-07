@@ -1,8 +1,8 @@
 package metaconfig
 
-import metaconfig.Conf._
+import metaconfig.Conf.*
 
-import ConfError._
+import ConfError.*
 
 class ConfErrorSuite extends munit.FunSuite {
 

@@ -26,7 +26,7 @@ object ConfGet {
     keys.headOption match {
       case Some(key) =>
         obj.values.collectFirst { case (`key`, value) => value } match {
-          case x: Some[_] => x
+          case x: Some[?] => x
           case _ => getKey(obj, keys.tail)
         }
       case None => None
@@ -48,7 +48,7 @@ object ConfGet {
 
   def getNested[T](conf: Conf, keys: String*)(implicit
       ev: ConfDecoder[T],
-  ): Configured[T] = conf.getNestedConf(keys: _*).andThen(ev.read)
+  ): Configured[T] = conf.getNestedConf(keys*).andThen(ev.read)
 
   // Copy-pasted from scala.meta inputs because it's private.
   // TODO(olafur) expose utility in inputs to get offset from line

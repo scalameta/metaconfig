@@ -93,14 +93,14 @@ object Extensions {
 
     private def crossRows(platform: VirtualAxis.PlatformAxis)(
         configure: String => Project => Project,
-    ): ProjectMatrix = self.addPlatformsBy(platform)(ScalaVersions *)((p, v) =>
+    ): ProjectMatrix = self.addPlatformsBy(platform)(ScalaVersions*)((p, v) =>
       configure(v.scalaVersion).andThen(_.settings(ideSkip(p, v.scalaVersion))),
     )
 
     private def cross(
         platform: VirtualAxis.PlatformAxis,
         ss: Seq[Def.SettingsDefinition],
-    ) = crossRows(platform)(_ => _.settings(ss *))
+    ) = crossRows(platform)(_ => _.settings(ss*))
 
     def crossJvm(ss: Def.SettingsDefinition*): ProjectMatrix =
       cross(VirtualAxis.jvm, ss)

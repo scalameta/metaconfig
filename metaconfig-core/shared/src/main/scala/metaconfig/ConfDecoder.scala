@@ -1,13 +1,13 @@
 package metaconfig
 
-import metaconfig.Configured._
+import metaconfig.Configured.*
 import metaconfig.Extractors.Number
 import metaconfig.generic.Settings
-import metaconfig.internal._
+import metaconfig.internal.*
 
 import java.nio.file.{Path, Paths}
 
-import scala.collection.compat._
+import scala.collection.compat.*
 import scala.reflect.ClassTag
 
 trait ConfDecoder[A] extends ConfConverter { self =>

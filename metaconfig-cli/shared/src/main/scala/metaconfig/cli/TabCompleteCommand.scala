@@ -29,7 +29,7 @@ object TabCompleteCommand extends Command[TabCompleteOptions]("tab-complete") {
   }
 
   private def renderSubcommandCompletions(
-      subcommand: Command[_],
+      subcommand: Command[?],
       head: String,
       tail: List[String],
       options: TabCompleteOptions,
@@ -64,7 +64,7 @@ object TabCompleteCommand extends Command[TabCompleteOptions]("tab-complete") {
     .out.println(item.name)
 
   private def tabCompletions(
-      command: Command[_],
+      command: Command[?],
       context: TabCompletionContext,
   ): List[TabCompletionItem] =
     if (context.last.startsWith("-")) tabCompleteFlags(context)

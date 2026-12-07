@@ -191,7 +191,7 @@ object ConfError {
     apply(errors)
   }
 
-  def fromResults(results: Seq[Configured[_]]): Option[ConfError] =
+  def fromResults(results: Seq[Configured[?]]): Option[ConfError] =
     apply(results.collect { case Configured.NotOk(x) => x })
 
   def apply(errors: Seq[ConfError]): Option[ConfError] = {

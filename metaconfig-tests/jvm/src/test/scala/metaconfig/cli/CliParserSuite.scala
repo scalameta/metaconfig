@@ -1,6 +1,6 @@
 package metaconfig.cli
 
-import metaconfig._
+import metaconfig.*
 
 import scala.collection.immutable.ListMap
 
