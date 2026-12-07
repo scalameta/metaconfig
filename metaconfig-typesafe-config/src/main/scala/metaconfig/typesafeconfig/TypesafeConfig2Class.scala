@@ -81,7 +81,7 @@ object TypesafeConfig2Class {
     start = input.lineToOffset(linePlus1 - 1)
   } yield Position.Range(input, start, start)
 
-  private case class OriginId private (id: String)
+  private case class OriginId(id: String)
   private object OriginId {
     def apply(origin: ConfigOrigin): OriginId = OriginId(
       origin.withLineNumber(-1) // strip potential line suffix
