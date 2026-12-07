@@ -4,6 +4,8 @@ import metaconfig.{Conf, Configured, Input, PlatformInput}
 
 import java.nio.file.Paths
 
+import scala.annotation.nowarn
+
 import munit.FunSuite
 
 class InputSuite extends FunSuite {
@@ -45,7 +47,8 @@ class InputSuite extends FunSuite {
 
   test("sConfigMetaconfigParser.fromInput") {
     assertEquals(
-      sConfigMetaconfigParser.fromInput(Input.File(confPath)),
+      (sConfigMetaconfigParser: @nowarn("cat=deprecation"))
+        .fromInput(Input.File(confPath)),
       Configured.Ok(confObj),
     )
   }

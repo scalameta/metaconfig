@@ -14,7 +14,7 @@ class SConfigImplicitsSuite extends munit.FunSuite {
       Conf.parseString("a = 1")
     """,
     )
-    assertOutcome(errors, "error")
+    assertOutcome(errors, "compiles")
   }
 
   test("old import") {
@@ -46,7 +46,7 @@ class SConfigImplicitsSuite extends munit.FunSuite {
       Conf.parseString("a = 1")
     """,
     )
-    assertOutcome(errors, "compiles")
+    assertOutcome(errors, "error")
   }
 
   test("old member passed explicitly") {
@@ -71,7 +71,7 @@ class SConfigImplicitsSuite extends munit.FunSuite {
         SConfigImplicitsSuite.picked
     """,
     )
-    assertOutcome(errors, "error")
+    assertOutcome(errors, "compiles")
   }
 
   test("old import, then new import") {
@@ -84,7 +84,7 @@ class SConfigImplicitsSuite extends munit.FunSuite {
         SConfigImplicitsSuite.picked
     """,
     )
-    assertOutcome(errors, "error")
+    assertOutcome(errors, "compiles")
   }
 
   test("old import nested in new import") {
@@ -99,7 +99,7 @@ class SConfigImplicitsSuite extends munit.FunSuite {
       }
     """,
     )
-    assertOutcome(errors, "error")
+    assertOutcome(errors, "compiles")
   }
 
   test("new import nested in old import") {
@@ -114,7 +114,7 @@ class SConfigImplicitsSuite extends munit.FunSuite {
       }
     """,
     )
-    assertOutcome(errors, "error")
+    assertOutcome(errors, "compiles")
   }
 }
 
