@@ -3,7 +3,7 @@ package metaconfig.internal
 import metaconfig.{Conf, ConfEncoder}
 
 import org.typelevel.paiges.Doc
-import org.typelevel.paiges.Doc._
+import org.typelevel.paiges.Doc.*
 
 object HoconPrinter {
 

@@ -1,7 +1,7 @@
 package metaconfig
 
 import org.scalacheck.Prop.forAll
-import org.scalacheck.ScalacheckShapeless._
+import org.scalacheck.ScalacheckShapeless.*
 
 class CodecRoundtripSuite extends munit.ScalaCheckSuite {
 

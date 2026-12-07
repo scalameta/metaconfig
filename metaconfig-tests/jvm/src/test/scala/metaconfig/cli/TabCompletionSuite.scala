@@ -1,6 +1,6 @@
 package metaconfig.cli
 
-import metaconfig.annotation._
+import metaconfig.annotation.*
 import metaconfig.{ConfCodec, generic}
 
 import java.io.{ByteArrayOutputStream, File, PrintStream}

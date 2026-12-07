@@ -4,7 +4,7 @@ import scala.language.implicitConversions
 import scala.util.{Failure, Success, Try}
 
 sealed abstract class Configured[+A] extends Product with Serializable {
-  import Configured._
+  import Configured.*
   def getOrElse[B >: A](els: => B): B = this match {
     case Ok(value) => value
     case _: NotOk => els

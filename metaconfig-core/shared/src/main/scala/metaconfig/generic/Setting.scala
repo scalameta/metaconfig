@@ -1,6 +1,6 @@
 package metaconfig.generic
 
-import metaconfig.annotation._
+import metaconfig.annotation.*
 import metaconfig.internal.CliParser
 
 import scala.annotation.StaticAnnotation

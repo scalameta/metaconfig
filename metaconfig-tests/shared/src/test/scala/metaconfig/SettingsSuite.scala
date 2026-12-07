@@ -5,7 +5,7 @@ import metaconfig.generic.{Setting, Settings, Surface}
 
 class SettingsSuite extends munit.FunSuite {
 
-  import SettingsSuite._
+  import SettingsSuite.*
 
   case class ToString(
       @ExtraName("extra")
@@ -79,7 +79,7 @@ class SettingsSuite extends munit.FunSuite {
   }
 
   test("overlapping names") {
-    def asList(x: Surface[_]) = x.fields.flatten.map(new Setting(_))
+    def asList(x: Surface[?]) = x.fields.flatten.map(new Setting(_))
     val foo = asList(generic.deriveSurface[Foo])
 
     assertEquals(

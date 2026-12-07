@@ -1,10 +1,10 @@
 package metaconfig
 
-import metaconfig.internal._
+import metaconfig.internal.*
 
 import java.nio.file.{Path, Paths}
 
-import scala.collection.compat._
+import scala.collection.compat.*
 import scala.reflect.ClassTag
 
 trait ConfDecoderExT[-S, A] extends ConfConverter {
@@ -315,7 +315,7 @@ object ConfDecoderExT {
       val res = ev.read(state, a2conf(value))
       res.foreach(errorB += _)(successB += ab2c(value, _))
     }
-    Configured(successB.result(), errorB.result(): _*)
+    Configured(successB.result(), errorB.result()*)
   }
 
 }

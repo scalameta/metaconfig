@@ -1,7 +1,7 @@
 package metaconfig.internal
 
+import metaconfig.*
 import metaconfig.Configured.{NotOk, ok}
-import metaconfig._
 import metaconfig.annotation.Inline
 import metaconfig.generic.{Setting, Settings}
 
@@ -9,7 +9,7 @@ import scala.annotation.tailrec
 
 class CliParser[T](settings: Settings[T]) {
 
-  import CliParser._
+  import CliParser.*
 
   private val toInline: Map[String, Setting] = inlinedSettings(settings)
 
@@ -127,7 +127,7 @@ object CliParser {
       case _ => Conf.Lst(values)
     }
 
-  def inlinedSettings(settings: Settings[_]): Map[String, Setting] = {
+  def inlinedSettings(settings: Settings[?]): Map[String, Setting] = {
     val res = Map.newBuilder[String, Setting]
     settings.settings.foreach { setting =>
       if (setting.annotations.exists(_.isInstanceOf[Inline])) setting.underlying
@@ -136,7 +136,7 @@ object CliParser {
     res.result()
   }
 
-  def allSettings(settings: Settings[_]): Map[String, Setting] =
+  def allSettings(settings: Settings[?]): Map[String, Setting] =
     inlinedSettings(settings) ++ settings.settings.map(s => s.name -> s)
 
   private sealed trait State

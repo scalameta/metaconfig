@@ -10,7 +10,7 @@ object TermInfo {
     .min(upperBound, math.max(lowerBound, tputsColumns() - 20))
 
   def tputsColumns(fallback: Int = 80): Int = {
-    import scala.sys.process._
+    import scala.sys.process.*
     val exists = Files.exists(Paths.get("/usr/bin/tput"))
     val pathedTput = if (exists) "/usr/bin/tput" else "tput"
     Try(Seq("sh", "-c", s"$pathedTput cols 2> /dev/tty").!!.trim.toInt)

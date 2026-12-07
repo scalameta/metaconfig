@@ -2,7 +2,7 @@ package metaconfig.internal
 
 import metaconfig.{Conf, ConfConverter, ConfDecoder, ConfError, Configured}
 
-import scala.collection.compat._
+import scala.collection.compat.*
 import scala.reflect.ClassTag
 
 object CanBuildFromDecoder {
@@ -46,7 +46,7 @@ object CanBuildFromDecoder {
     values.foreach { value =>
       ev.read(a2conf(value)).foreach(errorB += _)(successB += ab2c(value, _))
     }
-    Configured(successB.result(), errorB.result(): _*)
+    Configured(successB.result(), errorB.result()*)
   }
 
 }

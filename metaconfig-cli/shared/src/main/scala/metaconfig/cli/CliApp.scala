@@ -10,7 +10,7 @@ import fansi.{Color, Str}
 case class CliApp(
     version: String,
     binaryName: String,
-    commands: List[Command[_]],
+    commands: List[Command[?]],
     onEmptyArguments: Command[Unit] = HelpCommand.noSubcommand,
     arguments: List[String] = Nil,
     out: PrintStream = System.out,

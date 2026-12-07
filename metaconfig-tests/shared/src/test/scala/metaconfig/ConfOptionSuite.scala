@@ -12,8 +12,8 @@ object ConfOptionSuite {
 }
 
 class ConfOptionSuite extends munit.FunSuite {
-  import Conf._
-  import ConfOptionSuite._
+  import Conf.*
+  import ConfOptionSuite.*
 
   test("simple") {
     val conf = Obj("a" -> Str("b"))

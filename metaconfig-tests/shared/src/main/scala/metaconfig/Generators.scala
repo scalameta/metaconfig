@@ -1,9 +1,9 @@
 package metaconfig
 
-import org.scalacheck._
+import org.scalacheck.*
 
 object Generators {
-  import Conf._
+  import Conf.*
   val genIdent: Gen[String] = for {
     len <- Gen.choose(1, 2)
     chars <- Gen.listOfN(len, Gen.oneOf('a' to 'd'))

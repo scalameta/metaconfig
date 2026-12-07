@@ -4,7 +4,7 @@ import metaconfig.ConfEncoder
 import metaconfig.generic.{Setting, Settings}
 
 import scalatags.Text
-import scalatags.Text.all._
+import scalatags.Text.all.*
 
 object Docs {
   def htmlSetting(setting: Setting, defaultValue: Any): Text.TypedTag[String] =

@@ -2,9 +2,9 @@ package metaconfig
 package typesafeconfig
 
 import scala.collection.mutable
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
-import com.typesafe.config._
+import com.typesafe.config.*
 
 object TypesafeConfig2Class {
   def gimmeConfFromString(string: String): Configured[Conf] =

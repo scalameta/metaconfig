@@ -4,9 +4,9 @@ package sconfig
 import metaconfig.internal.ConfGet
 
 import scala.collection.mutable
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
-import org.ekrich.config._
+import org.ekrich.config.*
 
 object SConfig2Class {
   def gimmeConfFromString(string: String): Configured[Conf] =

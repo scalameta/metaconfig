@@ -1,7 +1,7 @@
 package metaconfig.cli
 
-import metaconfig._
-import metaconfig.annotation._
+import metaconfig.*
+import metaconfig.annotation.*
 import metaconfig.generic.Surface
 
 import java.nio.file.Paths

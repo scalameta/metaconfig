@@ -1,13 +1,13 @@
 package metaconfig.internal
 
-import metaconfig._
+import metaconfig.*
 
 object NoTyposDecoder {
 
   def apply[A: generic.Settings](dec: ConfDecoder[A]): ConfDecoder[A] =
     dec match {
-      case _: Decoder[_] => dec
-      case x: Transformable[_] => x.asInstanceOf[Transformable[ConfDecoder[A]]]
+      case _: Decoder[?] => dec
+      case x: Transformable[?] => x.asInstanceOf[Transformable[ConfDecoder[A]]]
           .transform(apply(_))
       case _ => new Decoder[A](dec)
     }
@@ -15,8 +15,8 @@ object NoTyposDecoder {
   def apply[S, A: generic.Settings](
       dec: ConfDecoderExT[S, A],
   ): ConfDecoderExT[S, A] = dec match {
-    case _: DecoderEx[_, _] => dec
-    case x: Transformable[_] => x.asInstanceOf[Transformable[ConfDecoderExT[S, A]]]
+    case _: DecoderEx[?, ?] => dec
+    case x: Transformable[?] => x.asInstanceOf[Transformable[ConfDecoderExT[S, A]]]
         .transform(apply(_))
     case _ => new DecoderEx[S, A](dec)
   }

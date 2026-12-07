@@ -1,6 +1,6 @@
 package metaconfig.internal
 
-import metaconfig._
+import metaconfig.*
 import metaconfig.generic.{Field, Settings, Surface}
 
 import java.io.File
@@ -11,7 +11,7 @@ import scala.reflect.macros.blackbox
 
 object Macros
 class Macros(val c: blackbox.Context) {
-  import c.universe._
+  import c.universe.*
   def assumeClass[T: c.WeakTypeTag]: Type = {
     val T = weakTypeOf[T]
     if (!T.typeSymbol.isClass || !T.typeSymbol.asClass.isCaseClass) c
@@ -229,9 +229,9 @@ class Macros(val c: blackbox.Context) {
           case annot if annot.tree.tpe <:< typeOf[StaticAnnotation] =>
             annot.tree
         }
-        val isMap = paramTpe <:< typeOf[Map[_, _]]
+        val isMap = paramTpe <:< typeOf[Map[?, ?]]
         val isConf = paramTpe <:< typeOf[Conf]
-        val isIterable = paramTpe <:< typeOf[Iterable[_]] && !isMap
+        val isIterable = paramTpe <:< typeOf[Iterable[?]] && !isMap
         val repeated =
           if (isIterable) q"new _root_.metaconfig.annotation.Repeated" :: Nil
           else Nil
@@ -252,7 +252,7 @@ class Macros(val c: blackbox.Context) {
         val finalAnnots = repeated ::: dynamic ::: flag ::: tabCompletePath :::
           baseAnnots
         val fieldsParamTpe = c.internal
-          .typeRef(NoPrefix, weakTypeOf[Surface[_]].typeSymbol, paramTpe :: Nil)
+          .typeRef(NoPrefix, weakTypeOf[Surface[?]].typeSymbol, paramTpe :: Nil)
         val underlyingInferred = c.inferImplicitValue(fieldsParamTpe)
         val underlying =
           if (underlyingInferred == null || underlyingInferred.isEmpty)
@@ -260,7 +260,7 @@ class Macros(val c: blackbox.Context) {
           else q"$underlyingInferred.fields"
         val tprint = c.internal.typeRef(
           NoPrefix,
-          weakTypeOf[metaconfig.pprint.TPrint[_]].typeSymbol,
+          weakTypeOf[metaconfig.pprint.TPrint[?]].typeSymbol,
           paramTpe :: Nil,
         )
         val tpeString = c.inferImplicitValue(tprint)

@@ -5,7 +5,7 @@ import metaconfig.generic.{Setting, Settings}
 import metaconfig.{Conf, ConfEncoder, ConfError}
 
 import org.typelevel.paiges.Doc
-import org.typelevel.paiges.Doc._
+import org.typelevel.paiges.Doc.*
 
 object Cli {
   def help[T: ConfEncoder](default: T)(implicit settings: Settings[T]): Doc = {

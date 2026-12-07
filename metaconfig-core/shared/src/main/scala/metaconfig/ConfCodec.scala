@@ -39,7 +39,7 @@ object ConfCodec {
 
     private[metaconfig] def getPair(): (ConfEncoder[A], ConfDecoder[A]) =
       self match {
-        case _: Pair[_] => self.asInstanceOf[Pair[A]].getPair()
+        case _: Pair[?] => self.asInstanceOf[Pair[A]].getPair()
         case _ => (self, self)
       }
 
@@ -55,17 +55,17 @@ object ConfCodec {
       self.withDecoder(_.detectSectionRenames)
 
     def withSectionRenames(renames: annotation.SectionRename*): ConfCodec[A] =
-      self.withDecoder(_.withSectionRenames(renames: _*))
+      self.withDecoder(_.withSectionRenames(renames*))
 
   }
 
   def oneOf[A](options: sourcecode.Text[A]*): ConfCodec[A] =
-    oneOfCustom[A](options: _*)(PartialFunction.empty)
+    oneOfCustom[A](options*)(PartialFunction.empty)
 
   def oneOfCustom[A](
       options: sourcecode.Text[A]*,
   )(fconv: PartialFunction[Conf, Conf]): ConfCodec[A] = ConfEnum
-    .oneOfCustom[A, ConfDecoder, ConfCodec](options: _*) { f =>
+    .oneOfCustom[A, ConfDecoder, ConfCodec](options*) { f =>
       ConfDecoder.fromPartialConverted[A]("String")(fconv) { case x: Conf.Str =>
         f(x)
       }

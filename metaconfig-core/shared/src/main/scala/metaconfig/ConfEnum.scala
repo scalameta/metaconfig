@@ -14,7 +14,7 @@ object ConfEnum {
   def oneOfCustom[A, D[_], C[_]](options: sourcecode.Text[A]*)(
       f: (Conf.Str => Configured[A]) => D[A],
   )(c: (ConfEncoder[A], D[A]) => C[A]): C[A] = {
-    val enums: ConfEnum[A] = ConfEnum(options: _*)
+    val enums: ConfEnum[A] = ConfEnum(options*)
     val decoder = f { case Conf.Str(x) =>
       def msg = enums.map.keys
         .mkString(s"Invalid '$x'; expected one of: ", ", ", "")

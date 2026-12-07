@@ -1,7 +1,7 @@
 package metaconfig
 
 class ConfGetSuite extends munit.FunSuite {
-  import Conf._
+  import Conf.*
 
   test("getNested good") {
     val confA = Str("a")

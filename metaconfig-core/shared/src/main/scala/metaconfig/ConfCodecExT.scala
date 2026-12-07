@@ -36,7 +36,7 @@ object ConfCodecExT {
 
     def withSectionRenames(
         renames: annotation.SectionRename*,
-    ): ConfCodecExT[S, A] = self.withDecoder(_.withSectionRenames(renames: _*))
+    ): ConfCodecExT[S, A] = self.withDecoder(_.withSectionRenames(renames*))
 
   }
 
@@ -46,12 +46,12 @@ object ConfCodecEx {
   def apply[A](implicit obj: ConfCodecEx[A]): ConfCodecEx[A] = obj
 
   def oneOf[A](options: sourcecode.Text[A]*): ConfCodecEx[A] =
-    oneOfCustom[A](options: _*)(PartialFunction.empty)
+    oneOfCustom[A](options*)(PartialFunction.empty)
 
   def oneOfCustom[A](
       options: sourcecode.Text[A]*,
   )(fconv: PartialFunction[Conf, Conf]): ConfCodecEx[A] = ConfEnum
-    .oneOfCustom[A, ConfDecoderEx, ConfCodecEx](options: _*) { f =>
+    .oneOfCustom[A, ConfDecoderEx, ConfCodecEx](options*) { f =>
       ConfDecoderEx.fromPartialConverted[A]("String")(fconv) {
         case (_, x: Conf.Str) => f(x)
       }
