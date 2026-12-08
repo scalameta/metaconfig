@@ -192,7 +192,7 @@ lazy val typesafe = projectMatrix.in(file("metaconfig-typesafe-config"))
 
 // sconfig 2.2 has no 2.12 artifact
 def sconfigVersion = Def
-  .setting(if (scalaBinaryVersion.value == "2.12") "2.1.0" else "2.2.0")
+  .setting(if (scalaBinaryVersion.value == "2.12") "2.1.1" else "2.2.0")
 
 def sconfigSettings = Def.settings(
   sharedSettings,
