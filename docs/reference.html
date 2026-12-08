@@ -109,7 +109,7 @@ scope.</p>
 <h2><a class="anchor" aria-hidden="true" id="confparse"></a><a href="#confparse" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Conf.parse</h2>
 <p>You need an implicit <code>MetaconfigParser</code> to convert HOCON into <code>Conf</code>. Assuming
 you depend on the <code>metaconfig-typesafe-config</code> module,</p>
-<pre><code class="hljs css language-scala">import metaconfig.typesafeconfig._
+<pre><code class="hljs css language-scala">import metaconfig.TypesafeConfigImplicits._
 Conf.parseString("""
 a.b.c = 2
 a.d = [ 1, 2, 3 ]
@@ -198,8 +198,8 @@ Conf.parseFile(new java.io.File(".scalafmt.conf"))
 // ...
 </code></pre>
 <p>Note. The example above is JVM-only. For a Scala.js alternative, depend on the
-<code>metaconfig-sconfig</code> module and replace <code>metaconfig.typesafeconfig</code> with</p>
-<pre><code class="hljs css language-scala"><span class="hljs-keyword">import</span> metaconfig.sconfig._
+<code>metaconfig-sconfig</code> module and replace <code>metaconfig.TypesafeConfigImplicits</code> with</p>
+<pre><code class="hljs css language-scala"><span class="hljs-keyword">import</span> metaconfig.<span class="hljs-type">SConfigImplicits</span>._
 </code></pre>
 <h2><a class="anchor" aria-hidden="true" id="confprinthocon"></a><a href="#confprinthocon" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Conf.printHocon</h2>
 <p>It's possible to print <code>Conf</code> as
@@ -341,7 +341,7 @@ age = "Susan"
   <span class="hljs-keyword">if</span> (file.exists()) <span class="hljs-type">Configured</span>.ok(file)
   <span class="hljs-keyword">else</span> <span class="hljs-type">ConfError</span>.fileDoesNotExist(file).notOk
 }
-<span class="hljs-comment">// fileDecoder: ConfDecoder[java.io.File] = metaconfig.ConfDecoder$$anon$2@1137132b</span>
+<span class="hljs-comment">// fileDecoder: ConfDecoder[java.io.File] = metaconfig.ConfDecoder$$anon$2@513c4352</span>
 fileDecoder.read(<span class="hljs-type">Conf</span>.fromString(<span class="hljs-string">".scalafmt.conf"</span>))
 <span class="hljs-comment">// res11: Configured[java.io.File] = Ok(value = .scalafmt.conf)</span>
 fileDecoder.read(<span class="hljs-type">Conf</span>.fromString(<span class="hljs-string">".foobar"</span>))
@@ -384,7 +384,7 @@ decoders for <code>Option[T]</code>, <code>Seq[T]</code> and <code>Map[String, T
 automatically derive a <code>ConfEncoder[T]</code> instance for any case class with
 <code>generic.deriveEncoder</code>.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-keyword">implicit</span> <span class="hljs-keyword">val</span> encoder: <span class="hljs-type">ConfEncoder</span>[<span class="hljs-type">User</span>] = generic.deriveEncoder[<span class="hljs-type">User</span>]
-<span class="hljs-comment">// encoder: ConfEncoder[User] = repl.MdocSession$MdocApp$$anon$1@189ef54d</span>
+<span class="hljs-comment">// encoder: ConfEncoder[User] = repl.MdocSession$MdocApp$$anon$1@89ec583</span>
 
 <span class="hljs-type">ConfEncoder</span>[<span class="hljs-type">User</span>].write(<span class="hljs-type">User</span>(<span class="hljs-string">"John"</span>, <span class="hljs-number">42</span>))
 <span class="hljs-comment">// res13: Conf = Obj(</span>
