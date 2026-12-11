@@ -6,7 +6,11 @@ class HoconPrinterSuite extends FunSuite {
 
   def check(original: Conf, expected: String)(implicit
       loc: munit.Location,
-  ): Unit = test(original.toString()) {
+  ): Unit = check(original.toString(), original, expected)
+
+  def check(name: String, original: Conf, expected: String)(implicit
+      loc: munit.Location,
+  ): Unit = test(name) {
     val obtained = Conf.printHocon(original)
     assertNoDiff(obtained, expected)
   }
@@ -47,5 +51,38 @@ class HoconPrinterSuite extends FunSuite {
       |a."b.c" = d
     """.stripMargin.trim,
   )
+
+  check(
+    Conf.Obj("a" -> Conf.Obj("+" -> Conf.Lst(Conf.Num(1)))),
+    """|a.+ = [
+       |  1
+       |]
+       |""".stripMargin.trim,
+  )
+
+  check(
+    Conf.Obj("a" -> Conf.Obj("lang:x" -> Conf.Num(1))),
+    """|a.lang:x = 1
+       |""".stripMargin.trim,
+  )
+
+  check(Conf.Obj("a" -> Conf.Obj("b-c_d" -> Conf.Num(1))), "a.b-c_d = 1")
+
+  check(
+    "string with a backslash",
+    Conf.Obj("a" -> Conf.Str("x\\.y")),
+    """a = "x\.y"""",
+  )
+
+  check(
+    "string with a quote",
+    Conf.Obj("a" -> Conf.Str("x\"y")),
+    """a = "x"y"""",
+  )
+
+  test("show: string with a quote") {
+    val expected = "\"x\"y\""
+    assertNoDiff(Conf.Str("x\"y").show, expected)
+  }
 
 }
