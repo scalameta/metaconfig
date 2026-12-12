@@ -155,4 +155,169 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
   checkOption(Obj("a" -> Num(2)), HasOption(None))
   checkOption(Obj("b" -> Null()), HasOption(None), HasOption(Some(2)))
 
+  test("section renames from an annotation") {
+    val dec = generic.deriveDecoderEx(DeriveConfDecoderExSuite.Renamed())
+      .detectSectionRenames
+    checkOk(Obj("x" -> Num(2)), DeriveConfDecoderExSuite.Renamed(2))(
+      implicitly,
+      dec,
+    )
+  }
+
+  // a decoder whose `convert` shows the state that it receives
+  private def stateEcho[S, A]: ConfDecoderExT[S, A] = new ConfDecoderExT[S, A] {
+    def read(state: Option[S], conf: Conf): Configured[A] = Configured
+      .error("stateEcho")
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[S], conf: Conf): Conf =
+      Lst(conf, state.fold[Conf](Null())(x => Str(x.toString)))
+  }
+
+  def checkConvert[S](
+      name: String,
+      dec: ConfDecoderExT[S, ?],
+      conf: Conf,
+      state: S,
+  )(withState: Conf, withoutState: Conf)(implicit loc: munit.Location): Unit =
+    test(s"convert with state: $name") {
+      assertEquals(dec.convert(Some(state), conf), withState)
+      assertEquals(dec.convert(None, conf), withoutState)
+      assertEquals(dec.convert(conf), withoutState)
+    }
+
+  private val c = Str("c")
+
+  checkConvert("contramap", stateEcho[Int, Int].contramap(identity), c, 1)(
+    Lst(c, Null()),
+    Lst(c, Null()),
+  )
+
+  checkConvert("map", stateEcho[Int, Int].map(identity), c, 1)(
+    Lst(c, Null()),
+    Lst(c, Null()),
+  )
+
+  checkConvert("flatMap", stateEcho[Int, Int].flatMap(Configured.ok), c, 1)(
+    Lst(c, Null()),
+    Lst(c, Null()),
+  )
+
+  checkConvert("except", stateEcho[Int, Int].except((_, _) => None), c, 1)(
+    Lst(c, Null()),
+    Lst(c, Null()),
+  )
+
+  checkConvert("orElse", stateEcho[Int, Int].orElse(stateEcho), c, 1)(
+    Lst(Lst(c, Null()), Null()),
+    Lst(Lst(c, Null()), Null()),
+  )
+
+  checkConvert("noTypos", stateEcho[Int, OneParam].noTypos, c, 1)(
+    Lst(c, Null()),
+    Lst(c, Null()),
+  )
+
+  checkConvert(
+    "section renames",
+    stateEcho[Int, OneParam].withSectionRenames("x" -> "y"),
+    Obj("x" -> c),
+    1,
+  )(Lst(Obj("y" -> c), Null()), Lst(Obj("y" -> c), Null()))
+
+  checkConvert(
+    "canBuildOptionT",
+    ConfDecoderExT.canBuildOptionT(stateEcho[Int, Int]),
+    c,
+    1,
+  )(Lst(c, Null()), Lst(c, Null()))
+
+  checkConvert(
+    "canBuildOption",
+    ConfDecoderExT.canBuildOption(stateEcho[Int, Int]),
+    c,
+    Some(1),
+  )(Lst(c, Null()), Lst(c, Null()))
+
+  checkConvert(
+    "canBuildEither, left",
+    ConfDecoderExT.canBuildEither(stateEcho[Int, Int], stateEcho[String, String]),
+    c,
+    Left(1),
+  )(Lst(Lst(c, Null()), Null()), Lst(Lst(c, Null()), Null()))
+
+  checkConvert(
+    "canBuildEither, right",
+    ConfDecoderExT.canBuildEither(stateEcho[Int, Int], stateEcho[String, String]),
+    c,
+    Right("b"),
+  )(Lst(Lst(c, Null()), Null()), Lst(Lst(c, Null()), Null()))
+
+  checkConvert(
+    "canBuildEitherT",
+    ConfDecoderExT.canBuildEitherT(stateEcho[Int, Int], stateEcho[Int, String]),
+    c,
+    1,
+  )(Lst(Lst(c, Null()), Null()), Lst(Lst(c, Null()), Null()))
+
+  checkConvert(
+    "canBuildSeqT",
+    ConfDecoderExT
+      .canBuildSeqT[Int, Int, List](stateEcho, implicitly, implicitly),
+    Lst(c),
+    1,
+  )(Lst(Lst(c, Null())), Lst(Lst(c, Null())))
+
+  checkConvert(
+    "canBuildSeq",
+    ConfDecoderExT.canBuildSeq[Int, List](stateEcho, implicitly, implicitly),
+    Lst(c),
+    List(1),
+  )(Lst(Lst(c, Null())), Lst(Lst(c, Null())))
+
+  checkConvert(
+    "canBuildStringMapT",
+    ConfDecoderExT
+      .canBuildStringMapT[Int, Int, Map](stateEcho, implicitly, implicitly),
+    Obj("k" -> c),
+    1,
+  )(Obj("k" -> Lst(c, Null())), Obj("k" -> Lst(c, Null())))
+
+  checkConvert(
+    "canBuildStringMap",
+    ConfDecoderExT.canBuildStringMap[Int, Map](stateEcho, implicitly, implicitly),
+    Obj("k" -> c),
+    Map("k" -> 1),
+  )(Obj("k" -> Lst(c, Null())), Obj("k" -> Lst(c, Null())))
+
+  checkConvert(
+    "ConfCodecExT",
+    new ConfCodecExT[Int, Int](ConfEncoder.IntEncoder, stateEcho),
+    c,
+    1,
+  )(Lst(c, Null()), Lst(c, Null()))
+
+  test("convert with state: derived") {
+    implicit val field: ConfDecoderEx[Int] = stateEcho
+    val dec = generic.deriveDecoderEx(DeriveConfDecoderExSuite.Parent())
+    val state = Some(DeriveConfDecoderExSuite.Parent(a = 5))
+    val withState = Obj("a" -> Lst(c, Null()))
+    val withoutState = Obj("a" -> Lst(c, Null()))
+    assertEquals(dec.convert(state, Obj("a" -> c)), withState)
+    assertEquals(dec.convert(None, Obj("a" -> c)), withoutState)
+    assertEquals(dec.convert(state, Obj("b" -> c)), Obj("b" -> c))
+  }
+
+}
+
+object DeriveConfDecoderExSuite {
+  @annotation.SectionRename("x", "a")
+  case class Renamed(a: Int = 1)
+  object Renamed {
+    implicit val surface: generic.Surface[Renamed] = generic.deriveSurface
+  }
+
+  case class Parent(a: Int = 1, b: String = "b")
+  object Parent {
+    implicit val surface: generic.Surface[Parent] = generic.deriveSurface
+  }
 }

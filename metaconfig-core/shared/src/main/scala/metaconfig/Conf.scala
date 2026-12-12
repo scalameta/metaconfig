@@ -230,7 +230,7 @@ object Conf {
   private def renameAlternatives(
       conf: Conf,
       setting: Setting,
-      ev: ConfConverter,
+      conv: Conf => Conf,
   ): Conf = conf match {
     case obj: Conf.Obj =>
       val map = setting.allNames.zipWithIndex.toMap
@@ -247,23 +247,22 @@ object Conf {
         foundIdx.isEmpty
       }
       Conf.Obj(
-        if (value eq null) values
-        else (setting.name -> ev.convert(value)) :: values,
+        if (value eq null) values else (setting.name -> conv(value)) :: values,
       )
     case _ => conf
   }
 
   def convert[A](conf: Conf, setting: Setting)(implicit
       ev: ConfDecoder[A],
-  ): Conf = renameAlternatives(conf, setting, ev)
+  ): Conf = renameAlternatives(conf, setting, ev.convert)
 
   def convertEx[A](conf: Conf, setting: Setting)(implicit
       ev: ConfDecoderEx[A],
-  ): Conf = renameAlternatives(conf, setting, ev)
+  ): Conf = renameAlternatives(conf, setting, ev.convert)
 
   def convertExT[S, A](conf: Conf, setting: Setting)(implicit
       ev: ConfDecoderExT[S, A],
-  ): Conf = renameAlternatives(conf, setting, ev)
+  ): Conf = renameAlternatives(conf, setting, ev.convert)
 
   implicit class ConfImplicit(private val conf: Conf) extends AnyVal {
 
