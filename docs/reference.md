@@ -299,6 +299,42 @@ of the section goes before it. Of the latter, only a rename that reads the
 state depends on its side: before `withPresets`, it sees the section's preset
 if the section names one; after it, the state that the decoder receives.
 
+### Overrides
+
+`withOverridesConverted(key)` serves a field `key` that holds sections of the
+same config, for the application to read later. `read` keeps the sections as
+written. `convert` converts each section with this decoder over the config
+that `read` returns, or over the state if that read fails, so the renames and
+presets of a section convert as they would at the top.
+
+```scala mdoc:silent
+case class Page(width: Int = 80, overrides: Conf.Obj = Conf.Obj.empty)
+implicit val pageSurface: generic.Surface[Page] = generic.deriveSurface
+val pageDecoder = generic.deriveDecoderEx(Page()).noTypos
+  .withSectionRename("grow")("width") { (state, section) =>
+    section.field("grow") match {
+      case Some(Conf.Num(grow)) => Conf.Num(grow + state.getOrElse(Page()).width)
+      case _ => null
+    }
+  }
+  .withOverridesConverted("overrides")
+```
+
+```scala mdoc
+pageDecoder.convert(
+  None,
+  Conf.Obj(
+    "width" -> Conf.Num(100),
+    "overrides" -> Conf.Obj("narrow" -> Conf.Obj("grow" -> Conf.Num(-20)))
+  )
+)
+```
+
+The field holds its sections as raw `Conf`: with a typed field, the derived
+decoder would convert each section on its own, without the config that holds
+it. Renames and presets go before `withOverridesConverted`, since a wrapper
+added after it converts only the top level; `noTypos` goes on either side.
+
 ## ConfEncoder
 
 To convert a class instance into `Conf` use `ConfEncoder[T]`. It's possible to
