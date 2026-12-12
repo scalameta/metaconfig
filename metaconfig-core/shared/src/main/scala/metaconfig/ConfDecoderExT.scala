@@ -12,6 +12,9 @@ trait ConfDecoderExT[-S, A] extends ConfConverter {
   def read(state: Option[S], conf: Conf): Configured[A]
   override def convert(conf: Conf): Conf = conf
 
+  /** Returns `conf` in the current syntax, as `read(state, conf)` reads it */
+  def convert(state: Option[S], conf: Conf): Conf = convert(conf)
+
 }
 
 object ConfDecoderExT {
