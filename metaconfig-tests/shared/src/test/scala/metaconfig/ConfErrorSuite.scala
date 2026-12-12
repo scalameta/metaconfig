@@ -81,4 +81,71 @@ class ConfErrorSuite extends munit.FunSuite {
        |  ^^^
        |""".stripMargin,
   )
+
+  private val withNewline = Input.String(
+    """|a = 1
+       |preset = foobar
+       |""".stripMargin,
+  )
+
+  private val withoutNewline = Input.String(
+    """|a = 1
+       |preset = foobar""".stripMargin,
+  )
+
+  private val withEmptyLine = Input.String(
+    """|a = 1
+       |
+       |preset = foobar
+       |""".stripMargin,
+  )
+
+  private def parseErrorAt(input: Input, offset: Int): String =
+    parseError(Position.Range(input, offset, offset), "msg").msg
+
+  test("parseError on the last line, without a trailing newline") {
+    assertEquals(
+      parseErrorAt(withoutNewline, 6),
+      """|<input>:2:0 error: msg
+         |preset = fooba
+         |^
+         |""".stripMargin,
+    )
+  }
+
+  test("parseError on a line before the last") {
+    assertEquals(
+      parseErrorAt(withNewline, 0),
+      """|<input>:1:0 error: msg
+         |a = 1
+         |^
+         |""".stripMargin,
+    )
+  }
+
+  test("parseError on the last line, with a trailing newline") {
+    assertEquals(
+      parseErrorAt(withNewline, 6),
+      """|<input>:2:0 error: msg
+         |preset = foobar
+         |^
+         |""".stripMargin,
+    )
+  }
+
+  test("parseError at the end of the input, after a trailing newline") {
+    intercept[IllegalArgumentException](
+      parseErrorAt(withNewline, withNewline.text.length),
+    )
+  }
+
+  test("parseError on an empty line") {
+    def obtained = parseErrorAt(withEmptyLine, 6)
+    intercept[NoSuchElementException](obtained)
+  }
+
+  test("parseError without a position") {
+    def obtained = parseError(Position.None, "msg").msg
+    intercept[NoSuchElementException](obtained)
+  }
 }
