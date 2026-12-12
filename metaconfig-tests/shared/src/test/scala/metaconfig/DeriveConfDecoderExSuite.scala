@@ -771,7 +771,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     test(s"overrides: $name")(assertEquals(dec.convert(state, conf), out))
 
   checkOverrides("a section", withOverrides, grow5)(
-    Obj("width" -> Num(100), overridesK(Obj("grow" -> Num(5)))),
+    Obj("width" -> Num(100), overridesK(Obj("width" -> Num(105)))),
   )
 
   checkOverrides(
@@ -779,7 +779,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     withOverrides,
     Obj("width" -> Str("x"), overridesK(Obj("grow" -> Num(5)))),
     Some(Page(90)),
-  )(Obj("width" -> Str("x"), overridesK(Obj("grow" -> Num(5)))))
+  )(Obj("width" -> Str("x"), overridesK(Obj("width" -> Num(95)))))
 
   private val nested = Obj(
     "width" -> Num(100),
@@ -788,7 +788,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
 
   checkOverrides("a nested section", withOverrides, nested)(Obj(
     "width" -> Num(100),
-    overridesK(Obj("grow" -> Num(5), overridesK(Obj("grow" -> Num(1))))),
+    overridesK(Obj("width" -> Num(105), overridesK(Obj("width" -> Num(106))))),
   ))
 
   private val plain = Obj(overridesK(Str("x")))
@@ -827,7 +827,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
   }
 
   checkOverrides("noTypos added last", noTyposLast, grow5)(
-    Obj("width" -> Num(100), overridesK(Obj("grow" -> Num(5)))),
+    Obj("width" -> Num(100), overridesK(Obj("width" -> Num(105)))),
   )
 
   private val presetsInside = withGrow
@@ -845,7 +845,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     "noTypos added last, presets inside",
     presetsInside,
     Obj("preset" -> Str("wide"), overridesK(Obj("grow" -> Num(5)))),
-  )(Obj("preset" -> Str("wide"), overridesK(Obj("grow" -> Num(5)))))
+  )(Obj("preset" -> Str("wide"), overridesK(Obj("width" -> Num(125)))))
 
 }
 

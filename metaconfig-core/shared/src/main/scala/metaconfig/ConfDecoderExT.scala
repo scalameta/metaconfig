@@ -363,9 +363,16 @@ object ConfDecoderExT {
       )
     }
 
+    /** Returns a decoder whose `convert` also converts each section in the
+      * field `key`, over the parent config as `read` returns it, or over the
+      * state if that read fails
+      *
+      * The field must hold its sections as raw `Conf`, and `read` keeps them as
+      * written. Add renames and presets before this.
+      */
     def withOverridesConverted(key: String)(implicit
         ev: A <:< S,
-    ): ConfDecoderExT[S, A] = self
+    ): ConfDecoderExT[S, A] = new OverridesDecoder(self, key)
 
     def except(
         f: (Option[S], Conf) => Option[Configured[A]],
