@@ -108,4 +108,21 @@ object SectionRename {
 
   implicit def fromTuple(obj: (String, String)): SectionRename =
     apply(obj._1, obj._2)
+
+  def shared(
+      oldName: String,
+      newName: String,
+      conv: Conf => Conf = null,
+  ): SectionRename = new SectionRename(oldName, newName, conv)
+
+  def shared(
+      oldName: String,
+      newName: String,
+      conv: PartialFunction[Conf, Conf],
+  ): SectionRename = shared(oldName, newName, toFunc(conv, identity[Conf]))
+
+  def shared(
+      conv: PartialFunction[Conf, Conf],
+  )(oldName: String, newName: String): SectionRename =
+    shared(oldName, newName, conv)
 }
