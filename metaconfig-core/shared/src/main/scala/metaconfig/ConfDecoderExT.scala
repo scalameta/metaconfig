@@ -314,6 +314,15 @@ object ConfDecoderExT {
         renames: annotation.SectionRename*,
     ): ConfDecoderExT[S, A] = SectionRenameDecoder(self, renames.toList)
 
+    def withSectionRename(
+        oldNames: String*,
+    )(newName: String, shared: Boolean = true)(
+        conv: (Option[S], Conf.Obj) => Conf,
+    ): ConfDecoderExT[S, A] = SectionRenameDecoder(
+      self,
+      oldNames.map(annotation.SectionRename(_, newName)).toList,
+    )
+
     /** If a section holds `key`, reads the rest of it over the preset for the
       * value of `key`, in place of the state
       */

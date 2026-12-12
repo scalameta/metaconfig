@@ -411,6 +411,273 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     Lst(Obj("a" -> Str("z")), Null()),
   )
 
+  private val renameState = Nested2(a = "n2")
+
+  // the section's or the state's `a`, followed by the numbers in `x` and `y`
+  private val concat: (Option[Nested2], Obj) => Conf = (state, section) => {
+    val values = List("x", "y").flatMap(section.field)
+    if (values.exists(!_.isInstanceOf[Num])) null
+    else if (section.field("x").contains(Num(0))) Obj.empty
+    else {
+      val a = section.field("a") match {
+        case Some(Str(a)) => a
+        case _ => state.fold("")(_.a)
+      }
+      Str(values.collect { case Num(v) => v.toString }.mkString(a, "", ""))
+    }
+  }
+
+  private val withRename = Nested2.decoderEx
+    .withSectionRename("x", "y")("a")(concat)
+
+  def checkRename(conf: Conf, out: Either[String, Nested2])(implicit
+      loc: munit.Location,
+  ): Unit = test(s"rename with state: $conf")(
+    checkRead(conf, out, renameState, withRename),
+  )
+
+  private val renameXOut = Left(mismatch(Num(1), "String"))
+  checkRename(Obj("x" -> Num(1)), renameXOut)
+
+  private val renameYOut = Left(mismatch(Num(2), "String"))
+  checkRename(Obj("y" -> Num(2)), renameYOut)
+
+  checkRename(
+    Obj("x" -> Num(12), "y" -> Num(34)),
+    Left(mismatch(Num(12), "String")),
+  )
+
+  checkRename(
+    Obj("x" -> Num(1), "a" -> Str("z")),
+    Right(renameState.copy(a = "z")),
+  )
+
+  checkRename(
+    Obj("x" -> Num(0), "a" -> Str("z")),
+    Right(renameState.copy(a = "z")),
+  )
+
+  test("rename with state: neither old name") {
+    val dec = Nested2.decoderEx
+      .withSectionRename("x", "y")("a")((_, _) => fail("conv called"))
+    checkOk(
+      Obj("b" -> Obj("param" -> Num(3))),
+      renameState.copy(b = OneParam(3)),
+      renameState,
+    )(implicitly, dec)
+  }
+
+  test("rename with state: conv returns null") {
+    val conf = Obj("x" -> Str("q"))
+    val out = Right(renameState.copy(a = "q"))
+    val withState = Obj("a" -> Str("q"))
+    checkRead(conf, out, renameState, withRename)
+    assertEquals(withRename.convert(Some(renameState), conf), withState)
+  }
+
+  test("rename with state: a later rename of the same key") {
+    val dec = withRename.withSectionRename("y")("b.param")((_, section) =>
+      section.field("y").orNull,
+    )
+    checkRead(
+      Obj("x" -> Num(1), "y" -> Num(2)),
+      Left(mismatch(Num(1), "String")),
+      renameState,
+      dec,
+    )
+    checkRead(
+      Obj("x" -> Num(1)),
+      Left(mismatch(Num(1), "String")),
+      renameState,
+      dec,
+    )
+    checkRead(
+      Obj("y" -> Num(2)),
+      Left(mismatch(Num(2), "String")),
+      renameState,
+      dec,
+    )
+  }
+
+  test("rename with state: not shared, then a plain rename of the same key") {
+    val dec = Nested2.decoderEx
+      .withSectionRename("x")("a", shared = false)((_, section) =>
+        section.field("x") match {
+          case Some(Str(v)) => Str(v + "!")
+          case _ => null
+        },
+      ).withSectionRenames("x" -> "b.param")
+    checkRead(
+      Obj("x" -> Str("q")),
+      Right(renameState.copy(a = "q")),
+      renameState,
+      dec,
+    )
+    checkRead(
+      Obj("x" -> Num(3)),
+      Left(mismatch(Num(3), "String")),
+      renameState,
+      dec,
+    )
+  }
+
+  test("rename with state: convert") {
+    val conf = Obj("x" -> Num(1))
+    val converted = withRename.convert(Some(renameState), conf)
+    assertEquals(converted, Obj("a" -> Num(1)))
+    assertEquals(
+      withRename.read(Some(renameState), converted),
+      withRename.read(Some(renameState), conf),
+    )
+  }
+
+  test("rename with state: noTypos added after the rename") {
+    val dec = generic.deriveDecoderEx(Nested2())
+      .withSectionRename("x", "y")("a")(concat).noTypos
+    checkRead(
+      Obj("x" -> Num(1)),
+      Left(mismatch(Num(1), "String")),
+      renameState,
+      dec,
+    )
+  }
+
+  test("rename with state: added before withPresets") {
+    val dec = withRename.withPresets("preset")(presets)
+    checkRead(
+      Obj("preset" -> Str("p"), "x" -> Num(1)),
+      Left(mismatch(Num(1), "String")),
+      renameState,
+      dec,
+    )
+  }
+
+  test("rename with state: added after withPresets") {
+    val dec = withPresets.withSectionRename("x", "y")("a")(concat)
+    checkRead(
+      Obj("preset" -> Str("p"), "x" -> Num(1)),
+      Left(mismatch(Num(1), "String")),
+      renameState,
+      dec,
+    )
+  }
+
+  test("rename with state: an object merges into the section") {
+    val dec = Nested3.decoderEx
+      .withSectionRename("x")("b")((_, _) => Obj("a" -> Str("w")))
+    checkOk(
+      Obj("x" -> Num(1), "b" -> Obj("b" -> Obj("param" -> Num(3)))),
+      Nested3(b = Nested2(b = OneParam(3))),
+    )(implicitly, dec)
+  }
+
+  test("rename with state: an old name that is a path") {
+    val conf = Obj("b" -> Obj("a" -> Str("q"), "b" -> Obj("param" -> Num(3))))
+    val dec = Nested3.decoderEx.withSectionRename("b.a")("a") { (_, section) =>
+      assertEquals[Conf, Conf](section, conf)
+      Str("w")
+    }
+    val out = Nested3(a = "q", b = Nested2(b = OneParam(3)))
+    checkOk(conf, out)(implicitly, dec)
+  }
+
+  test("rename with state: an absent old name that is a path") {
+    val conf = Obj("x" -> Num(1))
+    val dec = Nested2.decoderEx
+      .withSectionRename("x", "old.a")("a")((_, _) => Str("q"))
+    val out = Left(mismatch(Num(1), "String"))
+    checkRead(conf, out, renameState, dec)
+    assertEquals[Conf, Conf](
+      dec.convert(Some(renameState), conf),
+      Obj("a" -> Num(1)),
+    )
+  }
+
+  test("rename with state: an absent old path under a plain value") {
+    val conf = Obj("x" -> Num(1), "a" -> Str("s"))
+    val dec = Nested2.decoderEx
+      .withSectionRename("x", "a.z")("b.param")((_, _) => Num(3))
+    checkRead(
+      conf,
+      Right(renameState.copy(a = "s", b = OneParam(1))),
+      renameState,
+      dec,
+    )
+    assertEquals[Conf, Conf](
+      dec.convert(Some(renameState), conf),
+      Obj("a" -> Str("s"), "b" -> Obj("param" -> Num(1))),
+    )
+  }
+
+  private val withAdd = IsIterable.decoderEx
+    .withSectionRename("add")("b") { (state, section) =>
+      val add = section.field("add") match {
+        case Some(Lst(values)) => values
+        case _ => Nil
+      }
+      val b = section.field("b") match {
+        case Some(Lst(values)) => values
+        case _ => state.fold(List.empty[Conf])(_.b.map(Str(_)).toList)
+      }
+      Lst(b ++ add)
+    }
+
+  test("rename with state: append to the section's list") {
+    checkOk(
+      Obj("add" -> Lst(Str("q")), "b" -> Lst(Str("p"))),
+      IsIterable(b = List("p")),
+    )(implicitly, withAdd)
+  }
+
+  test("rename with state: append to the state's list") {
+    checkOk(
+      Obj("add" -> Lst(Str("q"))),
+      IsIterable(b = List("q")),
+      IsIterable(b = List("s")),
+    )(implicitly, withAdd)
+  }
+
+  test("rename: a partial rename to its own name") {
+    val dec = IsIterable.decoderEx.withSectionRenames(
+      annotation.SectionRename.partial { case Str("all") => Lst(Nil) }("b", "b"),
+    )
+    val conf = Obj("b" -> Str("all"))
+    checkOk(conf, IsIterable(b = Nil), IsIterable(b = List("s")))(
+      implicitly,
+      dec,
+    )
+    assertEquals(dec.convert(conf), Obj("b" -> Lst(Nil)))
+  }
+
+  test("shared rename: one old key, two new names") {
+    val dec = Nested2.decoderEx.withSectionRenames(
+      annotation.SectionRename
+        .shared { case Num(v) => Str(v.toString) }("x", "a"),
+      "x" -> "b.param",
+    )
+    checkRead(
+      Obj("x" -> Num(3)),
+      Right(renameState.copy(a = "3")),
+      renameState,
+      dec,
+    )
+  }
+
+  test("shared rename: after a partial rename of the same key") {
+    val dec = Nested2.decoderEx.withSectionRenames(
+      annotation.SectionRename.partial { case Str(v) => Str(v + "!") }("x", "a"),
+      annotation.SectionRename.shared("x", "b.param"),
+    )
+    checkOk(Obj("x" -> Str("q")), renameState.copy(a = "q!"), renameState)(
+      implicitly,
+      dec,
+    )
+    checkOk(Obj("x" -> Num(3)), renameState.copy(b = OneParam(3)), renameState)(
+      implicitly,
+      dec,
+    )
+  }
+
 }
 
 object DeriveConfDecoderExSuite {
