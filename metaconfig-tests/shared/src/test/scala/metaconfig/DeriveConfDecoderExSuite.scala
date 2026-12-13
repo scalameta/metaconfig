@@ -333,30 +333,30 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
   ): Unit =
     test(s"presets: $conf")(checkRead(conf, out, presetState, withPresets))
 
-  private val presetPOut = Left(unexpected("preset"))
+  private val presetPOut = Right(preset)
   checkPresets(Obj("preset" -> Str("p")), presetPOut)
 
   checkPresets(
     Obj("preset" -> Str("p"), "a" -> Str("z")),
-    Left(unexpected("preset")),
+    Right(preset.copy(a = "z")),
   )
 
   checkPresets(
     Obj("preset" -> Str("p"), "a" -> Num(1)),
-    Left(unexpected("preset")),
+    Left(mismatch(Num(1), "String")),
   )
 
   checkPresets(Obj("a" -> Str("z")), Right(presetState.copy(a = "z")))
 
   checkPresets(
     Obj("preset" -> Str("q"), "a" -> Str("z")),
-    Left(unexpected("preset")),
+    Left("unsupported preset: preset = \"q\""),
   )
 
-  private val plainPOut = Left(mismatch(Str("p"), "Object"))
+  private val plainPOut = Left("write 'preset = \"p\"' inside this section")
   checkPresets(Str("p"), plainPOut)
 
-  private val plainQOut = Left(mismatch(Str("q"), "Object"))
+  private val plainQOut = Left("unsupported preset: preset = \"q\"")
   checkPresets(Str("q"), plainQOut)
 
   test("presets: noTypos added after withPresets") {
@@ -364,7 +364,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       .noTypos
     checkRead(
       Obj("preset" -> Str("p"), "a" -> Str("z")),
-      Left(unexpected("preset")),
+      Right(preset.copy(a = "z")),
       presetState,
       dec,
     )
@@ -376,7 +376,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     val state = Nested3(a = "n3", b = presetState)
     checkRead(
       Obj("b" -> Obj("preset" -> Str("p"))),
-      Left(unexpected("preset")),
+      Right(state.copy(b = preset)),
       state,
       dec,
     )
@@ -386,11 +386,11 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     val dec = Nested2.decoderEx
       .withPresetsConverted("preset") { case Bool(true) => Str("p") }(presets)
     val conf = Obj("preset" -> Bool(true), "a" -> Str("z"))
-    val out = Left(unexpected("preset"))
+    val out = Right(preset.copy(a = "z"))
     checkRead(conf, out, presetState, dec)
     assertEquals(
       dec.convert(Some(presetState), conf),
-      Obj("preset" -> Bool(true), "a" -> Str("z")),
+      Obj("preset" -> Str("p"), "a" -> Str("z")),
     )
   }
 
@@ -399,10 +399,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     stateEcho[Nested2, Nested2].withPresets("preset")(presets),
     Obj("preset" -> Str("p")),
     presetState,
-  )(
-    Lst(Obj("preset" -> Str("p")), Str(presetState.toString)),
-    Lst(Obj("preset" -> Str("p")), Null()),
-  )
+  )(Lst(Obj(), Str(preset.toString)), Lst(Obj(), Str(preset.toString)))
 
   checkConvert(
     "presets, without the key",
