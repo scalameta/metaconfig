@@ -255,6 +255,34 @@ a = {
 }
 ```
 
+### Presets
+
+`withPresets(key)(presets)` lets a section start from a named value. If the
+section holds `key`, the rest of the section reads over the preset for its
+value, in place of the state. `withPresetsConverted` also takes a conversion
+of the value, for aliases of a preset name.
+
+```scala mdoc:silent
+case class Margins(left: Int = 0, right: Int = 0)
+implicit val marginsSurface: generic.Surface[Margins] = generic.deriveSurface
+val marginsDecoder = generic.deriveDecoderEx(Margins()).noTypos
+  .withPresets("preset") { case Conf.Str("wide") => Margins(10, 10) }
+```
+
+```scala mdoc
+marginsDecoder.read(
+  Some(Margins(1, 1)),
+  Conf.Obj("preset" -> Conf.Str("wide"), "left" -> Conf.Num(5))
+)
+marginsDecoder.read(None, Conf.Str("wide"))
+marginsDecoder.read(None, Conf.Obj("preset" -> Conf.Str("narrow")))
+```
+
+A preset is written inside its section: HOCON lets a later object replace a
+plain value, so a section given as a preset name would lose it. A section
+rename that produces `key` goes after `withPresets`; one that works on the rest
+of the section goes before it.
+
 ## ConfEncoder
 
 To convert a class instance into `Conf` use `ConfEncoder[T]`. It's possible to

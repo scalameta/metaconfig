@@ -314,14 +314,18 @@ object ConfDecoderExT {
         renames: annotation.SectionRename*,
     ): ConfDecoderExT[S, A] = SectionRenameDecoder(self, renames.toList)
 
+    /** If a section holds `key`, reads the rest of it over the preset for the
+      * value of `key`, in place of the state
+      */
     def withPresets(
         key: String,
     )(presets: PartialFunction[Conf, S]): ConfDecoderExT[S, A] =
       withPresetsConverted(key)(PartialFunction.empty)(presets)
 
+    /** As `withPresets`, with `fconv` converting the value of `key` first */
     def withPresetsConverted(key: String)(fconv: PartialFunction[Conf, Conf])(
         presets: PartialFunction[Conf, S],
-    ): ConfDecoderExT[S, A] = self
+    ): ConfDecoderExT[S, A] = new PresetsDecoder(self, key, fconv, presets)
 
     def except(
         f: (Option[S], Conf) => Option[Configured[A]],
