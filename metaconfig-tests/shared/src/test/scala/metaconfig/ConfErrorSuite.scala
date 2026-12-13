@@ -3,6 +3,7 @@ package metaconfig
 import metaconfig.Conf.*
 
 import ConfError.*
+import TestImplicits.*
 
 class ConfErrorSuite extends munit.FunSuite {
 
@@ -85,19 +86,19 @@ class ConfErrorSuite extends munit.FunSuite {
   private val withNewline = Input.String(
     """|a = 1
        |preset = foobar
-       |""".stripMargin,
+       |""".stripMargin.nl2lf,
   )
 
   private val withoutNewline = Input.String(
     """|a = 1
-       |preset = foobar""".stripMargin,
+       |preset = foobar""".stripMargin.nl2lf,
   )
 
   private val withEmptyLine = Input.String(
     """|a = 1
        |
        |preset = foobar
-       |""".stripMargin,
+       |""".stripMargin.nl2lf,
   )
 
   private def parseErrorAt(input: Input, offset: Int): String =
@@ -109,7 +110,7 @@ class ConfErrorSuite extends munit.FunSuite {
       """|<input>:2:0 error: msg
          |preset = foobar
          |^
-         |""".stripMargin,
+         |""".stripMargin.nl2lf,
     )
   }
 
@@ -119,7 +120,7 @@ class ConfErrorSuite extends munit.FunSuite {
       """|<input>:1:0 error: msg
          |a = 1
          |^
-         |""".stripMargin,
+         |""".stripMargin.nl2lf,
     )
   }
 
@@ -129,7 +130,7 @@ class ConfErrorSuite extends munit.FunSuite {
       """|<input>:2:0 error: msg
          |preset = foobar
          |^
-         |""".stripMargin,
+         |""".stripMargin.nl2lf,
     )
   }
 
@@ -139,7 +140,7 @@ class ConfErrorSuite extends munit.FunSuite {
       """|<input>:3:0 error: msg
          |
          |^
-         |""".stripMargin,
+         |""".stripMargin.nl2lf,
     )
   }
 
@@ -150,7 +151,7 @@ class ConfErrorSuite extends munit.FunSuite {
       """|<input>:2:0 error: msg
          |
          |^
-         |""".stripMargin,
+         |""".stripMargin.nl2lf,
     )
   }
 
@@ -159,7 +160,7 @@ class ConfErrorSuite extends munit.FunSuite {
     assertEquals(
       obtained,
       """|<none>:0:-1 error: msg
-         |""".stripMargin,
+         |""".stripMargin.nl2lf,
     )
   }
 }
