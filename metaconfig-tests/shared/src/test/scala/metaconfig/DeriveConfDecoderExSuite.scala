@@ -746,6 +746,107 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     )
   }
 
+  import DeriveConfDecoderExSuite.Page
+
+  private val withGrow = generic.deriveDecoderEx(Page())
+    .withSectionRename("grow")("width") { (state, section) =>
+      section.field("grow") match {
+        case Some(Num(grow)) => Num(grow + state.getOrElse(Page()).width)
+        case _ => null
+      }
+    }
+  private val withOverrides = withGrow.withOverridesConverted("overrides")
+
+  private def overridesK(section: Conf): (String, Conf) = "overrides" ->
+    Obj("k" -> section)
+
+  private val grow5 = Obj("width" -> Num(100), overridesK(Obj("grow" -> Num(5))))
+
+  def checkOverrides(
+      name: String,
+      dec: ConfDecoderEx[Page],
+      conf: Conf,
+      state: Option[Page] = None,
+  )(out: Conf)(implicit loc: munit.Location): Unit =
+    test(s"overrides: $name")(assertEquals(dec.convert(state, conf), out))
+
+  checkOverrides("a section", withOverrides, grow5)(
+    Obj("width" -> Num(100), overridesK(Obj("grow" -> Num(5)))),
+  )
+
+  checkOverrides(
+    "a parent that does not read",
+    withOverrides,
+    Obj("width" -> Str("x"), overridesK(Obj("grow" -> Num(5)))),
+    Some(Page(90)),
+  )(Obj("width" -> Str("x"), overridesK(Obj("grow" -> Num(5)))))
+
+  private val nested = Obj(
+    "width" -> Num(100),
+    overridesK(Obj("grow" -> Num(5), overridesK(Obj("grow" -> Num(1))))),
+  )
+
+  checkOverrides("a nested section", withOverrides, nested)(Obj(
+    "width" -> Num(100),
+    overridesK(Obj("grow" -> Num(5), overridesK(Obj("grow" -> Num(1))))),
+  ))
+
+  private val plain = Obj(overridesK(Str("x")))
+
+  checkOverrides("a plain value", withOverrides, plain)(plain)
+
+  test("overrides: a converted section reads as the original") {
+    def width(conf: Conf): Int = {
+      val page = withOverrides.read(None, conf).get
+      withOverrides.read(Some(page), page.overrides.field("k").get).get.width
+    }
+    assertEquals(width(withOverrides.convert(None, grow5)), width(grow5))
+  }
+
+  test("overrides: read keeps the sections as written") {
+    checkOk(grow5, Page(100, Obj("k" -> Obj("grow" -> Num(5)))))(
+      implicitly,
+      withOverrides,
+    )
+  }
+
+  checkConvert(
+    "overrides",
+    stateEcho[Page, Page].withOverridesConverted("overrides"),
+    Obj(overridesK(c)),
+    Page(90),
+  )(
+    Lst(Obj(overridesK(c)), Str(Page(90).toString)),
+    Lst(Obj(overridesK(c)), Null()),
+  )
+
+  private val noTyposLast = withGrow.withOverridesConverted("overrides").noTypos
+
+  test("overrides: noTypos added last, read") {
+    checkOk(Obj("grow" -> Num(5)), Page(95), Page(90))(implicitly, noTyposLast)
+  }
+
+  checkOverrides("noTypos added last", noTyposLast, grow5)(
+    Obj("width" -> Num(100), overridesK(Obj("grow" -> Num(5)))),
+  )
+
+  private val presetsInside = withGrow
+    .withPresets("preset") { case Str("wide") => Page(120) }
+    .withOverridesConverted("overrides").noTypos
+
+  test("overrides: noTypos added last, presets inside, read") {
+    checkOk(Obj("preset" -> Str("wide"), "grow" -> Num(5)), Page(125))(
+      implicitly,
+      presetsInside,
+    )
+  }
+
+  checkOverrides(
+    "noTypos added last, presets inside",
+    presetsInside,
+    Obj("preset" -> Str("wide"), overridesK(Obj("grow" -> Num(5)))),
+  )(Obj("preset" -> Str("wide"), overridesK(Obj("grow" -> Num(5)))))
+
 }
 
 object DeriveConfDecoderExSuite {
@@ -758,5 +859,10 @@ object DeriveConfDecoderExSuite {
   case class Parent(a: Int = 1, b: String = "b")
   object Parent {
     implicit val surface: generic.Surface[Parent] = generic.deriveSurface
+  }
+
+  case class Page(width: Int = 80, overrides: Conf.Obj = Conf.Obj.empty)
+  object Page {
+    implicit val surface: generic.Surface[Page] = generic.deriveSurface
   }
 }

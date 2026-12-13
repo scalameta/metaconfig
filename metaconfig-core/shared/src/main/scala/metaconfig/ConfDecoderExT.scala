@@ -363,6 +363,10 @@ object ConfDecoderExT {
       )
     }
 
+    def withOverridesConverted(key: String)(implicit
+        ev: A <:< S,
+    ): ConfDecoderExT[S, A] = self
+
     def except(
         f: (Option[S], Conf) => Option[Configured[A]],
     ): ConfDecoderExT[S, A] = new ConfDecoderExT[S, A] {
