@@ -314,14 +314,25 @@ object ConfDecoderExT {
         renames: annotation.SectionRename*,
     ): ConfDecoderExT[S, A] = SectionRenameDecoder(self, renames.toList)
 
+    /** Renames `oldNames` to `newName`
+      *
+      * @param shared
+      *   if true, this rename leaves an old key in place if a later rename of
+      *   this decoder lists it; if false, this rename consumes it
+      * @param conv
+      *   returns the value of `newName` for the state and the section, or
+      *   `null` to leave the section as it is
+      */
     def withSectionRename(
         oldNames: String*,
     )(newName: String, shared: Boolean = true)(
         conv: (Option[S], Conf.Obj) => Conf,
-    ): ConfDecoderExT[S, A] = SectionRenameDecoder(
-      self,
-      oldNames.map(annotation.SectionRename(_, newName)).toList,
-    )
+    ): ConfDecoderExT[S, A] = {
+      val erased = conv.asInstanceOf[(Option[Any], Conf.Obj) => Conf]
+      val rename =
+        new annotation.SectionRename(oldNames, newName)(null, erased, shared)
+      SectionRenameDecoder(self, rename :: Nil)
+    }
 
     /** If a section holds `key`, reads the rest of it over the preset for the
       * value of `key`, in place of the state

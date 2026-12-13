@@ -436,20 +436,20 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     checkRead(conf, out, renameState, withRename),
   )
 
-  private val renameXOut = Left(mismatch(Num(1), "String"))
+  private val renameXOut = Right(renameState.copy(a = "n21"))
   checkRename(Obj("x" -> Num(1)), renameXOut)
 
-  private val renameYOut = Left(mismatch(Num(2), "String"))
+  private val renameYOut = Right(renameState.copy(a = "n22"))
   checkRename(Obj("y" -> Num(2)), renameYOut)
 
   checkRename(
     Obj("x" -> Num(12), "y" -> Num(34)),
-    Left(mismatch(Num(12), "String")),
+    Right(renameState.copy(a = "n21234")),
   )
 
   checkRename(
     Obj("x" -> Num(1), "a" -> Str("z")),
-    Right(renameState.copy(a = "z")),
+    Right(renameState.copy(a = "z1")),
   )
 
   checkRename(
@@ -469,8 +469,8 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
 
   test("rename with state: conv returns null") {
     val conf = Obj("x" -> Str("q"))
-    val out = Right(renameState.copy(a = "q"))
-    val withState = Obj("a" -> Str("q"))
+    val out = Left(unexpected("x"))
+    val withState = conf
     checkRead(conf, out, renameState, withRename)
     assertEquals(withRename.convert(Some(renameState), conf), withState)
   }
@@ -481,19 +481,19 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     )
     checkRead(
       Obj("x" -> Num(1), "y" -> Num(2)),
-      Left(mismatch(Num(1), "String")),
+      Right(renameState.copy(a = "n212", b = OneParam(2))),
       renameState,
       dec,
     )
     checkRead(
       Obj("x" -> Num(1)),
-      Left(mismatch(Num(1), "String")),
+      Right(renameState.copy(a = "n21")),
       renameState,
       dec,
     )
     checkRead(
       Obj("y" -> Num(2)),
-      Left(mismatch(Num(2), "String")),
+      Right(renameState.copy(a = "n22", b = OneParam(2))),
       renameState,
       dec,
     )
@@ -509,13 +509,13 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       ).withSectionRenames("x" -> "b.param")
     checkRead(
       Obj("x" -> Str("q")),
-      Right(renameState.copy(a = "q")),
+      Right(renameState.copy(a = "q!")),
       renameState,
       dec,
     )
     checkRead(
       Obj("x" -> Num(3)),
-      Left(mismatch(Num(3), "String")),
+      Right(renameState.copy(b = OneParam(3))),
       renameState,
       dec,
     )
@@ -524,7 +524,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
   test("rename with state: convert") {
     val conf = Obj("x" -> Num(1))
     val converted = withRename.convert(Some(renameState), conf)
-    assertEquals(converted, Obj("a" -> Num(1)))
+    assertEquals(converted, Obj("a" -> Str("n21")))
     assertEquals(
       withRename.read(Some(renameState), converted),
       withRename.read(Some(renameState), conf),
@@ -536,7 +536,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       .withSectionRename("x", "y")("a")(concat).noTypos
     checkRead(
       Obj("x" -> Num(1)),
-      Left(mismatch(Num(1), "String")),
+      Right(renameState.copy(a = "n21")),
       renameState,
       dec,
     )
@@ -546,7 +546,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     val dec = withRename.withPresets("preset")(presets)
     checkRead(
       Obj("preset" -> Str("p"), "x" -> Num(1)),
-      Left(mismatch(Num(1), "String")),
+      Right(preset.copy(a = "p1")),
       renameState,
       dec,
     )
@@ -556,7 +556,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     val dec = withPresets.withSectionRename("x", "y")("a")(concat)
     checkRead(
       Obj("preset" -> Str("p"), "x" -> Num(1)),
-      Left(mismatch(Num(1), "String")),
+      Right(preset.copy(a = "n21")),
       renameState,
       dec,
     )
@@ -567,7 +567,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       .withSectionRename("x")("b")((_, _) => Obj("a" -> Str("w")))
     checkOk(
       Obj("x" -> Num(1), "b" -> Obj("b" -> Obj("param" -> Num(3)))),
-      Nested3(b = Nested2(b = OneParam(3))),
+      Nested3(b = Nested2(a = "w", b = OneParam(3))),
     )(implicitly, dec)
   }
 
@@ -577,7 +577,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       assertEquals[Conf, Conf](section, conf)
       Str("w")
     }
-    val out = Nested3(a = "q", b = Nested2(b = OneParam(3)))
+    val out = Nested3(a = "w", b = Nested2(b = OneParam(3)))
     checkOk(conf, out)(implicitly, dec)
   }
 
@@ -585,11 +585,11 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     val conf = Obj("x" -> Num(1))
     val dec = Nested2.decoderEx
       .withSectionRename("x", "old.a")("a")((_, _) => Str("q"))
-    val out = Left(mismatch(Num(1), "String"))
+    val out = Right(renameState.copy(a = "q"))
     checkRead(conf, out, renameState, dec)
     assertEquals[Conf, Conf](
       dec.convert(Some(renameState), conf),
-      Obj("a" -> Num(1)),
+      Obj("a" -> Str("q")),
     )
   }
 
@@ -599,13 +599,13 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       .withSectionRename("x", "a.z")("b.param")((_, _) => Num(3))
     checkRead(
       conf,
-      Right(renameState.copy(a = "s", b = OneParam(1))),
+      Right(renameState.copy(a = "s", b = OneParam(3))),
       renameState,
       dec,
     )
     assertEquals[Conf, Conf](
       dec.convert(Some(renameState), conf),
-      Obj("a" -> Str("s"), "b" -> Obj("param" -> Num(1))),
+      Obj("a" -> Str("s"), "b" -> Obj("param" -> Num(3))),
     )
   }
 
@@ -625,14 +625,14 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
   test("rename with state: append to the section's list") {
     checkOk(
       Obj("add" -> Lst(Str("q")), "b" -> Lst(Str("p"))),
-      IsIterable(b = List("p")),
+      IsIterable(b = List("p", "q")),
     )(implicitly, withAdd)
   }
 
   test("rename with state: append to the state's list") {
     checkOk(
       Obj("add" -> Lst(Str("q"))),
-      IsIterable(b = List("q")),
+      IsIterable(b = List("s", "q")),
       IsIterable(b = List("s")),
     )(implicitly, withAdd)
   }
@@ -657,7 +657,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     )
     checkRead(
       Obj("x" -> Num(3)),
-      Right(renameState.copy(a = "3")),
+      Right(renameState.copy(a = "3", b = OneParam(3))),
       renameState,
       dec,
     )

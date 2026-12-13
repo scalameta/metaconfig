@@ -50,6 +50,27 @@ object ConfGet {
       ev: ConfDecoder[T],
   ): Configured[T] = conf.getNestedConf(keys*).andThen(ev.read)
 
+  /** Returns the value at `path` within `conf`, or null if there is none */
+  private[metaconfig] def getNestedOrNull(conf: Conf, path: Seq[String]): Conf =
+    getNestedOrNull(conf, path, 0)
+
+  @tailrec
+  private def getNestedOrNull(conf: Conf, path: Seq[String], idx: Int): Conf =
+    if (idx == path.length) conf
+    else conf match {
+      case obj: Conf.Obj =>
+        getNestedOrNull(getOrNull(obj.values, path(idx)), path, idx + 1)
+      case _ => null
+    }
+
+  @tailrec
+  private def getOrNull(values: Conf.Obj.Elems, key: String): Conf =
+    values match {
+      case (`key`, value) :: _ => value
+      case _ :: rest => getOrNull(rest, key)
+      case _ => null
+    }
+
   // Copy-pasted from scala.meta inputs because it's private.
   // TODO(olafur) expose utility in inputs to get offset from line
   private[metaconfig] def getOffsetByLine(chars: Array[Char]): Array[Int] = {

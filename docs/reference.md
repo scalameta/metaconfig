@@ -581,6 +581,56 @@ Human.decoder.read(Conf.Obj(
 ))
 ```
 
+A `SectionRename` consumes its old key: a later rename of that key sees it only
+if the earlier rename left the section as it is, such as a `partial` one whose
+conversion does not match. `SectionRename.shared(...)` takes the arguments of
+`SectionRename(...)` and leaves the old key for a later rename that also names
+it, so that one old key can feed two new ones. If every later rename that names
+a shared key leaves the section as it is, the key stays, and `noTypos` reports
+it.
+
+#### Renames that read the section and the state
+
+`withSectionRename(oldNames*)(newName)(conv)` renames one or more keys into
+one. If the section holds any of `oldNames`, `conv` gets the state and the
+whole section, and returns the value of `newName`.
+
+```scala mdoc:silent
+case class Box(size: String = "1x1")
+implicit val boxSurface: generic.Surface[Box] = generic.deriveSurface
+val boxDecoder = generic.deriveDecoderEx(Box()).noTypos
+  .withSectionRename("width", "height")("size") { (state, section) =>
+    val sides = state.getOrElse(Box()).size.split('x')
+    def side(key: String, default: String) = section.field(key) match {
+      case Some(Conf.Num(n)) => n.toString
+      case _ => default
+    }
+    Conf.Str(side("width", sides(0)) + "x" + side("height", sides(1)))
+  }
+```
+
+```scala mdoc
+boxDecoder.read(Some(Box("2x3")), Conf.Obj("height" -> Conf.Num(5)))
+boxDecoder.convert(Some(Box("2x3")), Conf.Obj("height" -> Conf.Num(5)))
+```
+
+- If `conv` returns `null`, the section stays as it is. Otherwise the old keys
+  go, and the result merges into the section at `newName`.
+- The result wins where the section also holds a value, since `conv` has seen
+  the section; a plain rename's value yields to it. An empty object from `conv`
+  adds nothing, and one inside its result would delete the section's key at
+  that path.
+- An old name may be a path; `conv` still gets the whole section.
+- The rename joins the decoder's other renames, in the order they were added.
+  An old key stays for a later rename that also names it; if that rename leaves
+  the section as it is, the key stays, and `noTypos` reports it. With
+  `shared = false`, the rename consumes its old keys, and later renames do not
+  see them. The flag acts on the earlier rename: a later rename's flag does not
+  change what an earlier one leaves.
+- A rename added before `withPresets` reads the preset as its state, as the
+  rest of the section does; one added after it reads the outer state, and sees
+  the preset key in the section.
+
 ### @metaconfig.annotation.ExtraName
 
 This provides a simple way to define aliases for the same configuration
