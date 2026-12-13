@@ -18,7 +18,7 @@ class EchoOptionsSuite extends munit.FunSuite {
     "basic",
     "foo = bar",
     """|hello.conf:1:0 error: found option 'foo' which wasn't expected, or isn't valid in this context.
-       |foo = ba
+       |foo = bar
        |^
        |""".stripMargin,
   )

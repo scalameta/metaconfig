@@ -107,7 +107,7 @@ class ConfErrorSuite extends munit.FunSuite {
     assertEquals(
       parseErrorAt(withoutNewline, 6),
       """|<input>:2:0 error: msg
-         |preset = fooba
+         |preset = foobar
          |^
          |""".stripMargin,
     )
@@ -134,18 +134,32 @@ class ConfErrorSuite extends munit.FunSuite {
   }
 
   test("parseError at the end of the input, after a trailing newline") {
-    intercept[IllegalArgumentException](
+    assertEquals(
       parseErrorAt(withNewline, withNewline.text.length),
+      """|<input>:3:0 error: msg
+         |
+         |^
+         |""".stripMargin,
     )
   }
 
   test("parseError on an empty line") {
     def obtained = parseErrorAt(withEmptyLine, 6)
-    intercept[NoSuchElementException](obtained)
+    assertEquals(
+      obtained,
+      """|<input>:2:0 error: msg
+         |
+         |^
+         |""".stripMargin,
+    )
   }
 
   test("parseError without a position") {
     def obtained = parseError(Position.None, "msg").msg
-    intercept[NoSuchElementException](obtained)
+    assertEquals(
+      obtained,
+      """|<none>:0:-1 error: msg
+         |""".stripMargin,
+    )
   }
 }
