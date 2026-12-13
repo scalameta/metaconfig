@@ -138,7 +138,7 @@ class DeriveConfDecoderExJVMSuite extends munit.FunSuite {
       convConfStr =
         """|e.a = xxx
            |e.b.b.param = 3
-           |e.b.c.+.k3.param = 33""".stripMargin,
+           |e.b.c."+".k3.param = 33""".stripMargin,
     )
   }
 
@@ -203,14 +203,14 @@ class DeriveConfDecoderExJVMSuite extends munit.FunSuite {
         Nested3(a = "yyy", b = Nested2(a = "zzz", c = Map("k2" -> OneParam(2)))),
       ),
       convConfStr =
-        """|d.+ = [
+        """|d."+" = [
            |  {
            |    b.param = 6
            |  }
            |]
            |e.a = xxx
            |e.b.b.param = 6
-           |e.b.c.+.k3.param = 33""".stripMargin,
+           |e.b.c."+".k3.param = 33""".stripMargin,
     )
   }
 

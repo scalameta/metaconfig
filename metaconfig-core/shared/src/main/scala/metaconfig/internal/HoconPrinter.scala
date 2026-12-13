@@ -1,6 +1,6 @@
 package metaconfig.internal
 
-import metaconfig.{Conf, ConfEncoder}
+import metaconfig.{Conf, ConfEncoder, ConfOps}
 
 import org.typelevel.paiges.Doc
 import org.typelevel.paiges.Doc.*
@@ -45,8 +45,19 @@ object HoconPrinter {
     case x => x
   }
 
+  /* HOCON forbids these characters unquoted, and `.` separates path elements:
+   * https://github.com/lightbend/config/blob/main/HOCON.md#unquoted-strings
+   */
+  private val forbiddenInKey = "$\"{}[]:=,+#`^?!@*&\\."
+
+  private def isBareKey(key: String): Boolean = key.nonEmpty &&
+    !key.contains("//") && key.forall { c =>
+      forbiddenInKey.indexOf(c) < 0 && !Character.isWhitespace(c) &&
+      !Character.isSpaceChar(c)
+    }
+
   private def quote(key: String): String =
-    if (key.indexOf('.') < 0) key else "\"" + key + "\""
+    if (isBareKey(key)) key else "\"" + ConfOps.escape(key) + "\""
 
   private val quote = char('"')
 
@@ -58,7 +69,7 @@ object HoconPrinter {
     str.startsWith("null") || str.exists(!_.isLetter)
 
   private def quoteString(str: String): Doc =
-    if (needsQuote(str)) quote + text(str) + quote else text(str)
+    if (needsQuote(str)) quote + text(ConfOps.escape(str)) + quote else text(str)
 
   private def wrap(open: Char, close: Char, doc: Doc): Doc =
     (char(open) + line + doc).nested(2) + line + char(close)
