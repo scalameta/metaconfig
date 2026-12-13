@@ -173,6 +173,11 @@ object Conf {
     type RemovedVal = Remapped[Conf]
 
     val empty: Obj = Obj(Nil)
+    def isEmpty(conf: Conf): Boolean = conf match {
+      case conf: Obj => conf.values.isEmpty
+      case _ => false
+    }
+
     def apply(values: Elem*): Obj = apply(values)
     def apply(values: Iterable[Elem]): Obj =
       if (values.isEmpty) empty else Obj(values.toList)
@@ -415,10 +420,8 @@ object ConfOps {
           .fold(merged)(_._2)
       case (merged, elemB @ (key, valB)) => Obj.removeKey(merged)(key)
           .fold(elemB :: merged) { case (valA, filtered) =>
-            merge(valA, valB) match {
-              case Conf.Obj(Nil) => filtered
-              case x => (key -> x) :: filtered
-            }
+            val x = merge(valA, valB)
+            if (Obj.isEmpty(x)) filtered else (key -> x) :: filtered
           }
     }
 

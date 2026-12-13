@@ -14,7 +14,7 @@ trait SectionRenameDecoder[A] extends Transformable[A] { self: A =>
   protected final def convertWith(conf: Conf, dec: ConfConverter): Conf = dec
     .convert(renameSections(conf))
   private def renameSections(conf: Conf): Conf = SectionRenameDecoder
-    .renameSections(renames)(conf)
+    .renameSections(renames)(None, conf)
 }
 
 object SectionRenameDecoder {
@@ -69,30 +69,43 @@ object SectionRenameDecoder {
       val dec: ConfDecoderExT[S, A],
       val renames: List[annotation.SectionRename],
   ) extends ConfDecoderExT[S, A] with SectionRenameDecoder[ConfDecoderExT[S, A]] {
-    override def read(state: Option[S], conf: Conf): Configured[A] =
-      renameSectionsAnd(conf, dec.read(state, _))
+    override def read(state: Option[S], conf: Conf): Configured[A] = dec
+      .read(state, renameSections(renames)(state, conf))
     override def transform(f: SelfType => SelfType): SelfType =
       apply(f(dec), renames)
     override def convert(conf: Conf): Conf = convert(None, conf)
     override def convert(state: Option[S], conf: Conf): Conf = dec
-      .convert(state, renameSections(renames)(conf))
+      .convert(state, renameSections(renames)(state, conf))
   }
 
   @tailrec
   private def renameSections(
       values: List[annotation.SectionRename],
-  )(conf: Conf): Conf = values match {
+  )(state: Option[Any], conf: Conf): Conf = values match {
     case head :: rest =>
-      val oldName = head.oldNameAsSeq
-      val merged = head.convert(conf.getNestedConf(oldName*)) match {
+      renameSections(rest)(state, renameSection(head, rest, state, conf))
+    case _ => conf
+  }
+
+  private def renameSection(
+      head: annotation.SectionRename,
+      rest: List[annotation.SectionRename],
+      state: Option[Any],
+      conf: Conf,
+  ): Conf = conf match {
+    case obj: Conf.Obj => head.convert(state, obj) match {
         case null => conf
         case conv =>
-          val del = Conf.Obj.empty.nestedWithin(oldName*)
-          val add = conv.nestedWithin(head.newNameAsSeq*)
-          // remove on right (takes precedence), append on left (doesn't)
-          ConfOps.merge(add, ConfOps.merge(conf, del))
+          // delete the old keys, except a shared key if a later rename lists it
+          val kept = head.oldNamesAsSeq.foldLeft[Conf](obj) { (acc, name) =>
+            if (
+              (ConfGet.getNestedOrNull(acc, name) eq null) ||
+              head.shared && rest.exists(_.oldNamesAsSeq.contains(name))
+            ) acc
+            else ConfOps.merge(acc, Conf.Obj.empty.nestedWithin(name*))
+          }
+          head.addTo(kept, conv)
       }
-      renameSections(rest)(merged)
     case _ => conf
   }
 
