@@ -25,6 +25,20 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     case Configured.Ok(obtained) => assertEquals[Any, Any](obtained, out)
   }
 
+  def checkRead[A](
+      cfg: Conf,
+      out: Either[String, A],
+      in: A,
+      decoder: ConfDecoderEx[A],
+  )(implicit loc: munit.Location): Unit =
+    assertEquals(decoder.read(Option(in), cfg).toEither.left.map(_.msg), out)
+
+  private def unexpected(key: String): String =
+    s"found option '$key' which wasn't expected, or isn't valid in this context."
+
+  private def mismatch(value: Conf, expected: String): String = ConfError
+    .typeMismatch(expected, value).msg
+
   private val number = "number" -> Num(42)
   private val string = "string" -> Str("42")
 
@@ -306,6 +320,99 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     assertEquals(dec.convert(None, Obj("a" -> c)), withoutState)
     assertEquals(dec.convert(state, Obj("b" -> c)), Obj("b" -> c))
   }
+
+  private val presetState = Nested2(a = "n2", b = OneParam(80))
+  private val preset = Nested2(a = "p")
+  private val presets: PartialFunction[Conf, Nested2] = { case Str("p") =>
+    preset
+  }
+  private val withPresets = Nested2.decoderEx.withPresets("preset")(presets)
+
+  def checkPresets(conf: Conf, out: Either[String, Nested2])(implicit
+      loc: munit.Location,
+  ): Unit =
+    test(s"presets: $conf")(checkRead(conf, out, presetState, withPresets))
+
+  private val presetPOut = Left(unexpected("preset"))
+  checkPresets(Obj("preset" -> Str("p")), presetPOut)
+
+  checkPresets(
+    Obj("preset" -> Str("p"), "a" -> Str("z")),
+    Left(unexpected("preset")),
+  )
+
+  checkPresets(
+    Obj("preset" -> Str("p"), "a" -> Num(1)),
+    Left(unexpected("preset")),
+  )
+
+  checkPresets(Obj("a" -> Str("z")), Right(presetState.copy(a = "z")))
+
+  checkPresets(
+    Obj("preset" -> Str("q"), "a" -> Str("z")),
+    Left(unexpected("preset")),
+  )
+
+  private val plainPOut = Left(mismatch(Str("p"), "Object"))
+  checkPresets(Str("p"), plainPOut)
+
+  private val plainQOut = Left(mismatch(Str("q"), "Object"))
+  checkPresets(Str("q"), plainQOut)
+
+  test("presets: noTypos added after withPresets") {
+    val dec = generic.deriveDecoderEx(Nested2()).withPresets("preset")(presets)
+      .noTypos
+    checkRead(
+      Obj("preset" -> Str("p"), "a" -> Str("z")),
+      Left(unexpected("preset")),
+      presetState,
+      dec,
+    )
+  }
+
+  test("presets: a field") {
+    implicit val nested2: ConfDecoderEx[Nested2] = withPresets
+    val dec = generic.deriveDecoderEx(Nested3()).noTypos
+    val state = Nested3(a = "n3", b = presetState)
+    checkRead(
+      Obj("b" -> Obj("preset" -> Str("p"))),
+      Left(unexpected("preset")),
+      state,
+      dec,
+    )
+  }
+
+  test("presets: withPresetsConverted") {
+    val dec = Nested2.decoderEx
+      .withPresetsConverted("preset") { case Bool(true) => Str("p") }(presets)
+    val conf = Obj("preset" -> Bool(true), "a" -> Str("z"))
+    val out = Left(unexpected("preset"))
+    checkRead(conf, out, presetState, dec)
+    assertEquals(
+      dec.convert(Some(presetState), conf),
+      Obj("preset" -> Bool(true), "a" -> Str("z")),
+    )
+  }
+
+  checkConvert(
+    "presets, with the key",
+    stateEcho[Nested2, Nested2].withPresets("preset")(presets),
+    Obj("preset" -> Str("p")),
+    presetState,
+  )(
+    Lst(Obj("preset" -> Str("p")), Str(presetState.toString)),
+    Lst(Obj("preset" -> Str("p")), Null()),
+  )
+
+  checkConvert(
+    "presets, without the key",
+    stateEcho[Nested2, Nested2].withPresets("preset")(presets),
+    Obj("a" -> Str("z")),
+    presetState,
+  )(
+    Lst(Obj("a" -> Str("z")), Str(presetState.toString)),
+    Lst(Obj("a" -> Str("z")), Null()),
+  )
 
 }
 

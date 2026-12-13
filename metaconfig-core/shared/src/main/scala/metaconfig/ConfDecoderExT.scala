@@ -314,6 +314,15 @@ object ConfDecoderExT {
         renames: annotation.SectionRename*,
     ): ConfDecoderExT[S, A] = SectionRenameDecoder(self, renames.toList)
 
+    def withPresets(
+        key: String,
+    )(presets: PartialFunction[Conf, S]): ConfDecoderExT[S, A] =
+      withPresetsConverted(key)(PartialFunction.empty)(presets)
+
+    def withPresetsConverted(key: String)(fconv: PartialFunction[Conf, Conf])(
+        presets: PartialFunction[Conf, S],
+    ): ConfDecoderExT[S, A] = self
+
     def except(
         f: (Option[S], Conf) => Option[Configured[A]],
     ): ConfDecoderExT[S, A] = new ConfDecoderExT[S, A] {
