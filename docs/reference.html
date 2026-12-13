@@ -341,7 +341,7 @@ age = "Susan"
   <span class="hljs-keyword">if</span> (file.exists()) <span class="hljs-type">Configured</span>.ok(file)
   <span class="hljs-keyword">else</span> <span class="hljs-type">ConfError</span>.fileDoesNotExist(file).notOk
 }
-<span class="hljs-comment">// fileDecoder: ConfDecoder[java.io.File] = metaconfig.ConfDecoder$$anon$2@3b06bf9</span>
+<span class="hljs-comment">// fileDecoder: ConfDecoder[java.io.File] = metaconfig.ConfDecoder$$anon$2@58f42780</span>
 fileDecoder.read(<span class="hljs-type">Conf</span>.fromString(<span class="hljs-string">".scalafmt.conf"</span>))
 <span class="hljs-comment">// res11: Configured[java.io.File] = Ok(value = .scalafmt.conf)</span>
 fileDecoder.read(<span class="hljs-type">Conf</span>.fromString(<span class="hljs-string">".foobar"</span>))
@@ -353,6 +353,29 @@ fileDecoder.read(<span class="hljs-type">Conf</span>.fromString(<span class="hlj
 <p>Similar to <code>ConfDecoder</code> but its <code>read</code> method takes an initial state as a parameter
 rather than as part of the decoder instance definition. <code>ConfDecoderEx[A]</code> is an alias
 for <code>ConfDecoderExT[A, A]</code>.</p>
+<h3><a class="anchor" aria-hidden="true" id="converting-with-the-state"></a><a href="#converting-with-the-state" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Converting with the state</h3>
+<p><code>convert(conf)</code> returns a section in the current syntax, such as after a
+section rename. <code>convert(state, conf)</code> returns it as <code>read(state, conf)</code> reads
+it, for a conversion that depends on the state. Its default calls
+<code>convert(conf)</code>.</p>
+<pre><code class="hljs css language-scala"><span class="hljs-keyword">val</span> doubled = <span class="hljs-keyword">new</span> <span class="hljs-type">ConfDecoderEx</span>[<span class="hljs-type">Int</span>] {
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">read</span></span>(state: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>], conf: <span class="hljs-type">Conf</span>): <span class="hljs-type">Configured</span>[<span class="hljs-type">Int</span>] =
+    <span class="hljs-type">ConfDecoderEx</span>[<span class="hljs-type">Int</span>].read(state, convert(state, conf))
+  <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">convert</span></span>(conf: <span class="hljs-type">Conf</span>): <span class="hljs-type">Conf</span> = convert(<span class="hljs-type">None</span>, conf)
+  <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">convert</span></span>(state: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>], conf: <span class="hljs-type">Conf</span>): <span class="hljs-type">Conf</span> = conf <span class="hljs-keyword">match</span> {
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"double"</span>) =&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(<span class="hljs-number">2</span> * state.getOrElse(<span class="hljs-number">1</span>))
+    <span class="hljs-keyword">case</span> _ =&gt; conf
+  }
+}
+</code></pre>
+<pre><code class="hljs css language-scala">doubled.convert(<span class="hljs-type">Some</span>(<span class="hljs-number">21</span>), <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"double"</span>))
+<span class="hljs-comment">// res13: Conf = Num(value = 42)</span>
+doubled.read(<span class="hljs-type">Some</span>(<span class="hljs-number">21</span>), <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"double"</span>))
+<span class="hljs-comment">// res14: Configured[Int] = Ok(value = 42)</span>
+</code></pre>
+<p>Derived decoders and combinators pass on the state that their <code>read</code> passes. A
+decoder that wraps another overrides both <code>convert</code> methods, passes on the state
+that its <code>read</code> passes, and defines <code>convert(conf)</code> as <code>convert(None, conf)</code>.</p>
 <h3><a class="anchor" aria-hidden="true" id="decoding-collections"></a><a href="#decoding-collections" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Decoding collections</h3>
 <p>If a decoder for type <code>T</code> is defined, the package defines implicits to derive
 decoders for <code>Option[T]</code>, <code>Seq[T]</code> and <code>Map[String, T]</code>.</p>
@@ -379,15 +402,97 @@ decoders for <code>Option[T]</code>, <code>Seq[T]</code> and <code>Map[String, T
   }
 }
 </code></pre>
+<h3><a class="anchor" aria-hidden="true" id="presets"></a><a href="#presets" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Presets</h3>
+<p><code>withPresets(key)(presets)</code> lets a section start from a named value. If the
+section holds <code>key</code>, the rest of the section reads over the preset for its
+value, in place of the state. <code>withPresetsConverted</code> also takes a conversion
+of the value, for aliases of a preset name.</p>
+<pre><code class="hljs css language-scala"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Margins</span>(<span class="hljs-params">left: <span class="hljs-type">Int</span> = 0, right: <span class="hljs-type">Int</span> = 0</span>)</span>
+<span class="hljs-keyword">implicit</span> <span class="hljs-keyword">val</span> marginsSurface: generic.<span class="hljs-type">Surface</span>[<span class="hljs-type">Margins</span>] = generic.deriveSurface
+<span class="hljs-keyword">val</span> marginsDecoder = generic.deriveDecoderEx(<span class="hljs-type">Margins</span>()).noTypos
+  .withPresets(<span class="hljs-string">"preset"</span>) { <span class="hljs-keyword">case</span> <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"wide"</span>) =&gt; <span class="hljs-type">Margins</span>(<span class="hljs-number">10</span>, <span class="hljs-number">10</span>) }
+</code></pre>
+<pre><code class="hljs css language-scala">marginsDecoder.read(
+  <span class="hljs-type">Some</span>(<span class="hljs-type">Margins</span>(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),
+  <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"preset"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"wide"</span>), <span class="hljs-string">"left"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(<span class="hljs-number">5</span>))
+)
+<span class="hljs-comment">// res15: Configured[Margins] = Ok(value = Margins(left = 5, right = 10))</span>
+marginsDecoder.read(<span class="hljs-type">None</span>, <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"wide"</span>))
+<span class="hljs-comment">// res16: Configured[Margins] = NotOk(</span>
+<span class="hljs-comment">//   error = write 'preset = "wide"' inside this section</span>
+<span class="hljs-comment">// )</span>
+marginsDecoder.read(<span class="hljs-type">None</span>, <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"preset"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"narrow"</span>)))
+<span class="hljs-comment">// res17: Configured[Margins] = NotOk(</span>
+<span class="hljs-comment">//   error = unsupported preset: preset = "narrow"</span>
+<span class="hljs-comment">// )</span>
+</code></pre>
+<p><code>withStatePresets(key)(presets)</code> also passes the state to <code>presets</code>, for a
+preset that keeps some settings of the state.</p>
+<pre><code class="hljs css language-scala"><span class="hljs-keyword">val</span> sameLeftDecoder = generic.deriveDecoderEx(<span class="hljs-type">Margins</span>()).noTypos
+  .withStatePresets(<span class="hljs-string">"preset"</span>) { <span class="hljs-keyword">case</span> (state, <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"wide"</span>)) =&gt;
+    <span class="hljs-type">Margins</span>(state.fold(<span class="hljs-number">0</span>)(_.left), <span class="hljs-number">10</span>)
+  }
+</code></pre>
+<pre><code class="hljs css language-scala">sameLeftDecoder.read(<span class="hljs-type">Some</span>(<span class="hljs-type">Margins</span>(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)), <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"preset"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"wide"</span>)))
+<span class="hljs-comment">// res18: Configured[Margins] = Ok(value = Margins(left = 1, right = 10))</span>
+</code></pre>
+<p>A preset is written inside its section: HOCON lets a later object replace a
+plain value, so a section given as a preset name would lose it. A section
+rename that produces <code>key</code> goes after <code>withPresets</code>; one that works on the rest
+of the section goes before it. Of the latter, only a rename that reads the
+state depends on its side: before <code>withPresets</code>, it sees the section's preset
+if the section names one; after it, the state that the decoder receives.</p>
+<h3><a class="anchor" aria-hidden="true" id="overrides"></a><a href="#overrides" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Overrides</h3>
+<p><code>withOverridesConverted(key)</code> serves a field <code>key</code> that holds sections of the
+same config, for the application to read later. <code>read</code> keeps the sections as
+written. <code>convert</code> converts each section with this decoder over the config
+that <code>read</code> returns, or over the state if that read fails, so the renames and
+presets of a section convert as they would at the top.</p>
+<pre><code class="hljs css language-scala"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Page</span>(<span class="hljs-params">width: <span class="hljs-type">Int</span> = 80, overrides: <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span> = <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>.empty</span>)</span>
+<span class="hljs-keyword">implicit</span> <span class="hljs-keyword">val</span> pageSurface: generic.<span class="hljs-type">Surface</span>[<span class="hljs-type">Page</span>] = generic.deriveSurface
+<span class="hljs-keyword">val</span> pageDecoder = generic.deriveDecoderEx(<span class="hljs-type">Page</span>()).noTypos
+  .withSectionRename(<span class="hljs-string">"grow"</span>)(<span class="hljs-string">"width"</span>) { (state, section) =&gt;
+    section.field(<span class="hljs-string">"grow"</span>) <span class="hljs-keyword">match</span> {
+      <span class="hljs-keyword">case</span> <span class="hljs-type">Some</span>(<span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(grow)) =&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(grow + state.getOrElse(<span class="hljs-type">Page</span>()).width)
+      <span class="hljs-keyword">case</span> _ =&gt; <span class="hljs-literal">null</span>
+    }
+  }
+  .withOverridesConverted(<span class="hljs-string">"overrides"</span>)
+</code></pre>
+<pre><code class="hljs css language-scala">pageDecoder.convert(
+  <span class="hljs-type">None</span>,
+  <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(
+    <span class="hljs-string">"width"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(<span class="hljs-number">100</span>),
+    <span class="hljs-string">"overrides"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"narrow"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"grow"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(<span class="hljs-number">-20</span>)))
+  )
+)
+<span class="hljs-comment">// res19: Conf = Obj(</span>
+<span class="hljs-comment">//   values = List(</span>
+<span class="hljs-comment">//     (</span>
+<span class="hljs-comment">//       "overrides",</span>
+<span class="hljs-comment">//       Obj(</span>
+<span class="hljs-comment">//         values = List(</span>
+<span class="hljs-comment">//           ("narrow", Obj(values = List(("width", Num(value = 80)))))</span>
+<span class="hljs-comment">//         )</span>
+<span class="hljs-comment">//       )</span>
+<span class="hljs-comment">//     ),</span>
+<span class="hljs-comment">//     ("width", Num(value = 100))</span>
+<span class="hljs-comment">//   )</span>
+<span class="hljs-comment">// )</span>
+</code></pre>
+<p>The field holds its sections as raw <code>Conf</code>: with a typed field, the derived
+decoder would convert each section on its own, without the config that holds
+it. Renames and presets go before <code>withOverridesConverted</code>, since a wrapper
+added after it converts only the top level; <code>noTypos</code> goes on either side.</p>
 <h2><a class="anchor" aria-hidden="true" id="confencoder"></a><a href="#confencoder" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>ConfEncoder</h2>
 <p>To convert a class instance into <code>Conf</code> use <code>ConfEncoder[T]</code>. It's possible to
 automatically derive a <code>ConfEncoder[T]</code> instance for any case class with
 <code>generic.deriveEncoder</code>.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-keyword">implicit</span> <span class="hljs-keyword">val</span> encoder: <span class="hljs-type">ConfEncoder</span>[<span class="hljs-type">User</span>] = generic.deriveEncoder[<span class="hljs-type">User</span>]
-<span class="hljs-comment">// encoder: ConfEncoder[User] = repl.MdocSession$MdocApp$$anon$1@3f946bd6</span>
+<span class="hljs-comment">// encoder: ConfEncoder[User] = repl.MdocSession$MdocApp$$anon$5@731c1f1c</span>
 
 <span class="hljs-type">ConfEncoder</span>[<span class="hljs-type">User</span>].write(<span class="hljs-type">User</span>(<span class="hljs-string">"John"</span>, <span class="hljs-number">42</span>))
-<span class="hljs-comment">// res13: Conf = Obj(</span>
+<span class="hljs-comment">// res20: Conf = Obj(</span>
 <span class="hljs-comment">//   values = List(("name", Str(value = "John")), ("age", Num(value = 42)))</span>
 <span class="hljs-comment">// )</span>
 </code></pre>
@@ -405,17 +510,17 @@ automatically derive a <code>ConfEncoder[T]</code> instance for any case class w
 <span class="hljs-keyword">implicit</span> <span class="hljs-keyword">val</span> codec: <span class="hljs-type">ConfCodec</span>[<span class="hljs-type">Bijective</span>] = generic.deriveCodec[<span class="hljs-type">Bijective</span>](<span class="hljs-keyword">new</span> <span class="hljs-type">Bijective</span>(<span class="hljs-string">"default"</span>))
 </code></pre>
 <pre><code class="hljs css language-scala"><span class="hljs-type">ConfEncoder</span>[<span class="hljs-type">Bijective</span>].write(<span class="hljs-type">Bijective</span>(<span class="hljs-string">"John"</span>))
-<span class="hljs-comment">// res14: Conf = Obj(values = List(("name", Str(value = "John"))))</span>
+<span class="hljs-comment">// res21: Conf = Obj(values = List(("name", Str(value = "John"))))</span>
 <span class="hljs-type">ConfDecoder</span>[<span class="hljs-type">Bijective</span>].read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"name"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"Susan"</span>)))
-<span class="hljs-comment">// res15: Configured[Bijective] = Ok(value = Bijective(name = "Susan"))</span>
+<span class="hljs-comment">// res22: Configured[Bijective] = Ok(value = Bijective(name = "Susan"))</span>
 </code></pre>
 <p>It's possible to compose <code>ConfCodec</code> instances with <code>bimap</code></p>
 <pre><code class="hljs css language-scala"><span class="hljs-keyword">val</span> bijectiveString = <span class="hljs-type">ConfCodec</span>.<span class="hljs-type">StringCodec</span>.bimap[<span class="hljs-type">Bijective</span>](_.name, <span class="hljs-type">Bijective</span>(_))
 </code></pre>
 <pre><code class="hljs css language-scala">bijectiveString.write(<span class="hljs-type">Bijective</span>(<span class="hljs-string">"write"</span>))
-<span class="hljs-comment">// res16: Conf = Str(value = "write")</span>
+<span class="hljs-comment">// res23: Conf = Str(value = "write")</span>
 bijectiveString.read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"write"</span>))
-<span class="hljs-comment">// res17: Configured[Bijective] = Ok(value = Bijective(name = "write"))</span>
+<span class="hljs-comment">// res24: Configured[Bijective] = Ok(value = Bijective(name = "write"))</span>
 </code></pre>
 <h2><a class="anchor" aria-hidden="true" id="confcodecex-and-confcodecext"></a><a href="#confcodecex-and-confcodecext" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>ConfCodecEx and ConfCodecExT</h2>
 <p>Similar to <code>ConfCodec</code> but derives from <code>ConfDecoderExT</code> instead of <code>ConfDecoder</code>.</p>
@@ -423,18 +528,18 @@ bijectiveString.read(<span class="hljs-type">Conf</span>.<span class="hljs-type"
 <p><code>ConfError</code> is a helper to produce readable and potentially aggregated error
 messages.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-type">ConfError</span>.message(<span class="hljs-string">"Not good!"</span>)
-<span class="hljs-comment">// res18: ConfError = Not good!</span>
+<span class="hljs-comment">// res25: ConfError = Not good!</span>
 <span class="hljs-type">ConfError</span>.exception(<span class="hljs-keyword">new</span> <span class="hljs-type">IllegalArgumentException</span>(<span class="hljs-string">"Expected String!"</span>), stackSize = <span class="hljs-number">2</span>)
-<span class="hljs-comment">// res19: ConfError = java.lang.IllegalArgumentException: Expected String!</span>
-<span class="hljs-comment">//  at repl.MdocSession$MdocApp.&lt;init&gt;(reference.md:206)</span>
+<span class="hljs-comment">// res26: ConfError = java.lang.IllegalArgumentException: Expected String!</span>
+<span class="hljs-comment">//  at repl.MdocSession$MdocApp.&lt;init&gt;(reference.md:303)</span>
 <span class="hljs-comment">//  at repl.MdocSession$.app(reference.md:3)</span>
 <span class="hljs-comment">// </span>
 <span class="hljs-type">ConfError</span>.typeMismatch(<span class="hljs-string">"Int"</span>, <span class="hljs-string">"String"</span>, <span class="hljs-string">"field"</span>)
-<span class="hljs-comment">// res20: ConfError = Type mismatch at 'field';</span>
+<span class="hljs-comment">// res27: ConfError = Type mismatch at 'field';</span>
 <span class="hljs-comment">//   found    : String</span>
 <span class="hljs-comment">//   expected : Int</span>
 <span class="hljs-type">ConfError</span>.message(<span class="hljs-string">"Failure 1"</span>).combine(<span class="hljs-type">ConfError</span>.message(<span class="hljs-string">"Failure 2"</span>))
-<span class="hljs-comment">// res21: ConfError = 2 errors</span>
+<span class="hljs-comment">// res28: ConfError = 2 errors</span>
 <span class="hljs-comment">// [E0] Failure 1</span>
 <span class="hljs-comment">// [E1] Failure 2</span>
 <span class="hljs-comment">//</span>
@@ -453,7 +558,7 @@ val i = input.text.indexOf('v')
 val pos = Position.Range(input, i, i)
 </code></pre>
 <pre><code class="hljs css language-scala"><span class="hljs-type">ConfError</span>.parseError(pos, <span class="hljs-string">"No var"</span>)
-<span class="hljs-comment">// res22: ConfError = foo.scala:3:2 error: No var</span>
+<span class="hljs-comment">// res29: ConfError = foo.scala:3:2 error: No var</span>
 <span class="hljs-comment">//   var x</span>
 <span class="hljs-comment">//   ^</span>
 <span class="hljs-comment">//</span>
@@ -463,25 +568,25 @@ val pos = Position.Range(input, i, i)
 throughout the metaconfig API to either represent a successfully parsed/decoded
 value or a failure.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-type">Configured</span>.ok(<span class="hljs-string">"Hello world!"</span>)
-<span class="hljs-comment">// res23: Configured[String] = Ok(value = "Hello world!")</span>
+<span class="hljs-comment">// res30: Configured[String] = Ok(value = "Hello world!")</span>
 <span class="hljs-type">Configured</span>.ok(<span class="hljs-type">List</span>(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>))
-<span class="hljs-comment">// res24: Configured[List[Int]] = Ok(value = List(1, 2))</span>
+<span class="hljs-comment">// res31: Configured[List[Int]] = Ok(value = List(1, 2))</span>
 <span class="hljs-keyword">val</span> error = <span class="hljs-type">ConfError</span>.message(<span class="hljs-string">"Boom!"</span>)
 <span class="hljs-comment">// error: ConfError = Boom!</span>
 <span class="hljs-keyword">val</span> configured = error.notOk
 <span class="hljs-comment">// configured: Configured[Nothing] = NotOk(error = Boom!)</span>
 configured.toEither
-<span class="hljs-comment">// res25: Either[ConfError, Nothing] = Left(value = Boom!)</span>
+<span class="hljs-comment">// res32: Either[ConfError, Nothing] = Left(value = Boom!)</span>
 </code></pre>
 <p>To skip error handling, use the nuclear <code>.get</code></p>
 <pre><code class="hljs css language-scala">configured.get
 <span class="hljs-comment">// java.util.NoSuchElementException: Boom!</span>
 <span class="hljs-comment">//  at metaconfig.Configured.get(Configured.scala:14)</span>
-<span class="hljs-comment">//  at repl.MdocSession$MdocApp$$anonfun$7.apply(reference.md:262)</span>
-<span class="hljs-comment">//  at repl.MdocSession$MdocApp$$anonfun$7.apply(reference.md:262)</span>
+<span class="hljs-comment">//  at repl.MdocSession$MdocApp$$anonfun$16.apply(reference.md:359)</span>
+<span class="hljs-comment">//  at repl.MdocSession$MdocApp$$anonfun$16.apply(reference.md:359)</span>
 </code></pre>
 <pre><code class="hljs css language-scala"><span class="hljs-type">Configured</span>.ok(<span class="hljs-number">42</span>).get
-<span class="hljs-comment">// res26: Int = 42</span>
+<span class="hljs-comment">// res33: Int = 42</span>
 </code></pre>
 <h2><a class="anchor" aria-hidden="true" id="genericderivesurface"></a><a href="#genericderivesurface" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>generic.deriveSurface</h2>
 <p>To use automatic derivation, you first need a <code>Surface[T]</code> typeclass instance</p>
@@ -507,12 +612,12 @@ true when you have documentation to keep up-to-date as well.</p>
 name = Susan
 age = 34
 """))
-// res27: Configured[User] = Ok(value = User(name = "Susan", age = 34))
+// res34: Configured[User] = Ok(value = User(name = "Susan", age = 34))
 ConfDecoder[User].read(Conf.parseString("""
 nam = John
 age = 23
 """))
-// res28: Configured[User] = NotOk(
+// res35: Configured[User] = NotOk(
 //   error = &lt;input&gt;:2:0 error: found option 'nam' which wasn't expected, or isn't valid in this context.
 //  Did you mean 'name'?
 // nam = John
@@ -523,7 +628,7 @@ ConfDecoder[User].read(Conf.parseString("""
 name = John
 age = Old
 """))
-// res29: Configured[User] = NotOk(
+// res36: Configured[User] = NotOk(
 //   error = &lt;input&gt;:3:0 error: Type mismatch;
 //   found    : String (value: "Old")
 //   expected : Number
@@ -535,12 +640,12 @@ ConfDecoderEx[User].read(
   Some(User(name = "Jack", age = 33)),
   Conf.parseString("name = John")
 )
-// res30: Configured[User] = Ok(value = User(name = "John", age = 33))
+// res37: Configured[User] = Ok(value = User(name = "John", age = 33))
 ConfDecoderEx[User].read(
   None,
   Conf.parseString("name = John")
 )
-// res31: Configured[User] = Ok(value = User(name = "John", age = 24))
+// res38: Configured[User] = Ok(value = User(name = "John", age = 24))
 </code></pre>
 <p>Sometimes automatic derivation fails, for example if your class contains fields
 that have no <code>ConfDecoder</code> instance</p>
@@ -665,7 +770,7 @@ the compiler</li>
     <span class="hljs-string">"wife"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"Jane Doe (wife)"</span>)
   )
 ))
-<span class="hljs-comment">// res33: Configured[Human] = Ok(</span>
+<span class="hljs-comment">// res40: Configured[Human] = Ok(</span>
 <span class="hljs-comment">//   value = Human(</span>
 <span class="hljs-comment">//     name = "",</span>
 <span class="hljs-comment">//     family = Some(</span>
@@ -681,7 +786,7 @@ the compiler</li>
     <span class="hljs-string">"spouse"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"Jane Doe 2"</span>)
   )
 ))
-<span class="hljs-comment">// res34: Configured[Human] = Ok(</span>
+<span class="hljs-comment">// res41: Configured[Human] = Ok(</span>
 <span class="hljs-comment">//   value = Human(</span>
 <span class="hljs-comment">//     name = "",</span>
 <span class="hljs-comment">//     family = Some(value = Family(spouse = "Jane Doe 2", children = List()))</span>
@@ -696,7 +801,7 @@ the compiler</li>
     <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(<span class="hljs-string">"Jack-Jack"</span>)
   )
 ))
-<span class="hljs-comment">// res35: Configured[Human] = Ok(</span>
+<span class="hljs-comment">// res42: Configured[Human] = Ok(</span>
 <span class="hljs-comment">//   value = Human(</span>
 <span class="hljs-comment">//     name = "Bob Parr",</span>
 <span class="hljs-comment">//     family = Some(</span>
@@ -708,6 +813,52 @@ the compiler</li>
 <span class="hljs-comment">//   )</span>
 <span class="hljs-comment">// )</span>
 </code></pre>
+<p>A <code>SectionRename</code> consumes its old key: a later rename of that key sees it only
+if the earlier rename left the section as it is, such as a <code>partial</code> one whose
+conversion does not match. <code>SectionRename.shared(...)</code> takes the arguments of
+<code>SectionRename(...)</code> and leaves the old key for a later rename that also names
+it, so that one old key can feed two new ones. If every later rename that names
+a shared key leaves the section as it is, the key stays, and <code>noTypos</code> reports
+it.</p>
+<h4><a class="anchor" aria-hidden="true" id="renames-that-read-the-section-and-the-state"></a><a href="#renames-that-read-the-section-and-the-state" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Renames that read the section and the state</h4>
+<p><code>withSectionRename(oldNames*)(newName)(conv)</code> renames one or more keys into
+one. If the section holds any of <code>oldNames</code>, <code>conv</code> gets the state and the
+whole section, and returns the value of <code>newName</code>.</p>
+<pre><code class="hljs css language-scala"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Box</span>(<span class="hljs-params">size: <span class="hljs-type">String</span> = "1x1"</span>)</span>
+<span class="hljs-keyword">implicit</span> <span class="hljs-keyword">val</span> boxSurface: generic.<span class="hljs-type">Surface</span>[<span class="hljs-type">Box</span>] = generic.deriveSurface
+<span class="hljs-keyword">val</span> boxDecoder = generic.deriveDecoderEx(<span class="hljs-type">Box</span>()).noTypos
+  .withSectionRename(<span class="hljs-string">"width"</span>, <span class="hljs-string">"height"</span>)(<span class="hljs-string">"size"</span>) { (state, section) =&gt;
+    <span class="hljs-keyword">val</span> sides = state.getOrElse(<span class="hljs-type">Box</span>()).size.split('x')
+    <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">side</span></span>(key: <span class="hljs-type">String</span>, <span class="hljs-keyword">default</span>: <span class="hljs-type">String</span>) = section.field(key) <span class="hljs-keyword">match</span> {
+      <span class="hljs-keyword">case</span> <span class="hljs-type">Some</span>(<span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(n)) =&gt; n.toString
+      <span class="hljs-keyword">case</span> _ =&gt; <span class="hljs-keyword">default</span>
+    }
+    <span class="hljs-type">Conf</span>.<span class="hljs-type">Str</span>(side(<span class="hljs-string">"width"</span>, sides(<span class="hljs-number">0</span>)) + <span class="hljs-string">"x"</span> + side(<span class="hljs-string">"height"</span>, sides(<span class="hljs-number">1</span>)))
+  }
+</code></pre>
+<pre><code class="hljs css language-scala">boxDecoder.read(<span class="hljs-type">Some</span>(<span class="hljs-type">Box</span>(<span class="hljs-string">"2x3"</span>)), <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"height"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(<span class="hljs-number">5</span>)))
+<span class="hljs-comment">// res43: Configured[Box] = Ok(value = Box(size = "2x5"))</span>
+boxDecoder.convert(<span class="hljs-type">Some</span>(<span class="hljs-type">Box</span>(<span class="hljs-string">"2x3"</span>)), <span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"height"</span> -&gt; <span class="hljs-type">Conf</span>.<span class="hljs-type">Num</span>(<span class="hljs-number">5</span>)))
+<span class="hljs-comment">// res44: Conf = Obj(values = List(("size", Str(value = "2x5"))))</span>
+</code></pre>
+<ul>
+<li>If <code>conv</code> returns <code>null</code>, the section stays as it is. Otherwise the old keys
+go, and the result merges into the section at <code>newName</code>.</li>
+<li>The result wins where the section also holds a value, since <code>conv</code> has seen
+the section; a plain rename's value yields to it. An empty object from <code>conv</code>
+adds nothing, and one inside its result would delete the section's key at
+that path.</li>
+<li>An old name may be a path; <code>conv</code> still gets the whole section.</li>
+<li>The rename joins the decoder's other renames, in the order they were added.
+An old key stays for a later rename that also names it; if that rename leaves
+the section as it is, the key stays, and <code>noTypos</code> reports it. With
+<code>shared = false</code>, the rename consumes its old keys, and later renames do not
+see them. The flag acts on the earlier rename: a later rename's flag does not
+change what an earlier one leaves.</li>
+<li>A rename added before <code>withPresets</code> reads the preset as its state, as the
+rest of the section does; one added after it reads the outer state, and sees
+the preset key in the section.</li>
+</ul>
 <h3><a class="anchor" aria-hidden="true" id="metaconfigannotationextraname"></a><a href="#metaconfigannotationextraname" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>@metaconfig.annotation.ExtraName</h3>
 <p>This provides a simple way to define aliases for the same configuration
 section or parameter.</p>
@@ -734,11 +885,11 @@ definitions.</p>
   generic.deriveDecoder[<span class="hljs-type">EvolvingConfig</span>](<span class="hljs-type">EvolvingConfig</span>(<span class="hljs-literal">true</span>)).noTypos
 </code></pre>
 <pre><code class="hljs css language-scala">decoder.read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"isGoodName"</span> -&gt; <span class="hljs-type">Conf</span>.fromBoolean(<span class="hljs-literal">false</span>)))
-<span class="hljs-comment">// res36: Configured[EvolvingConfig] = Ok(</span>
+<span class="hljs-comment">// res45: Configured[EvolvingConfig] = Ok(</span>
 <span class="hljs-comment">//   value = EvolvingConfig(isGoodName = false)</span>
 <span class="hljs-comment">// )</span>
 decoder.read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"isValidName"</span> -&gt; <span class="hljs-type">Conf</span>.fromBoolean(<span class="hljs-literal">false</span>)))
-<span class="hljs-comment">// res37: Configured[EvolvingConfig] = Ok(</span>
+<span class="hljs-comment">// res46: Configured[EvolvingConfig] = Ok(</span>
 <span class="hljs-comment">//   value = EvolvingConfig(isGoodName = false)</span>
 <span class="hljs-comment">// )</span>
 </code></pre>
@@ -758,15 +909,15 @@ applies.</p>
   generic.deriveDecoder[<span class="hljs-type">EvolvingConfig</span>](<span class="hljs-type">EvolvingConfig</span>(<span class="hljs-literal">true</span>)).noTypos
 </code></pre>
 <pre><code class="hljs css language-scala">decoder.read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"goodName"</span> -&gt; <span class="hljs-type">Conf</span>.fromBoolean(<span class="hljs-literal">false</span>)))
-<span class="hljs-comment">// res38: Configured[EvolvingConfig] = Ok(</span>
+<span class="hljs-comment">// res47: Configured[EvolvingConfig] = Ok(</span>
 <span class="hljs-comment">//   value = EvolvingConfig(isGoodName = false)</span>
 <span class="hljs-comment">// )</span>
 decoder.read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"isGoodName"</span> -&gt; <span class="hljs-type">Conf</span>.fromBoolean(<span class="hljs-literal">false</span>)))
-<span class="hljs-comment">// res39: Configured[EvolvingConfig] = Ok(</span>
+<span class="hljs-comment">// res48: Configured[EvolvingConfig] = Ok(</span>
 <span class="hljs-comment">//   value = EvolvingConfig(isGoodName = false)</span>
 <span class="hljs-comment">// )</span>
 decoder.read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</span>(<span class="hljs-string">"gooodName"</span> -&gt; <span class="hljs-type">Conf</span>.fromBoolean(<span class="hljs-literal">false</span>)))
-<span class="hljs-comment">// res40: Configured[EvolvingConfig] = NotOk(</span>
+<span class="hljs-comment">// res49: Configured[EvolvingConfig] = NotOk(</span>
 <span class="hljs-comment">//   error = found option 'gooodName' which wasn't expected, or isn't valid in this context.</span>
 <span class="hljs-comment">//  Did you mean 'isGoodName'?</span>
 <span class="hljs-comment">// )</span>
@@ -814,7 +965,7 @@ decoder.read(<span class="hljs-type">Conf</span>.<span class="hljs-type">Obj</sp
 <h2><a class="anchor" aria-hidden="true" id="settingstoclihelp"></a><a href="#settingstoclihelp" aria-hidden="true" class="hash-link"><svg class="hash-link-icon" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path></svg></a>Settings.toCliHelp</h2>
 <p>Generate a --help message with a <code>Settings[T]</code>.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-type">Settings</span>[<span class="hljs-type">App</span>].toCliHelp(<span class="hljs-keyword">default</span> = <span class="hljs-type">App</span>())
-<span class="hljs-comment">// res41: String = """--target: String = "out"   The directory to output files</span>
+<span class="hljs-comment">// res50: String = """--target: String = "out"   The directory to output files</span>
 <span class="hljs-comment">// --verbose: Boolean = false Print out debugging diagnostics</span>
 <span class="hljs-comment">// --files: List[String] = [] The input files for app"""</span>
 </code></pre>
@@ -853,7 +1004,7 @@ It is not necessary to prefix cli args with the name of <code>@Inline</code> fie
 example above, it's possible to pass in <code>--out target</code> instead of
 <code>--common.out target</code> to override the common output directory.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-type">Conf</span>.parseCliArgs[<span class="hljs-type">NameApp</span>](<span class="hljs-type">List</span>(<span class="hljs-string">"--out"</span>, <span class="hljs-string">"/tmp"</span>, <span class="hljs-string">"--cwd"</span>, <span class="hljs-string">"working-dir"</span>))
-<span class="hljs-comment">// res42: Configured[Conf] = Ok(</span>
+<span class="hljs-comment">// res51: Configured[Conf] = Ok(</span>
 <span class="hljs-comment">//   value = Obj(</span>
 <span class="hljs-comment">//     values = List(</span>
 <span class="hljs-comment">//       (</span>
@@ -885,7 +1036,7 @@ example above, it's possible to pass in <code>--out target</code> instead of
 <span class="hljs-comment">//   )</span>
 <span class="hljs-comment">// )</span>
 conf.get.as[<span class="hljs-type">AgeApp</span>].get
-<span class="hljs-comment">// res43: AgeApp = AgeApp(</span>
+<span class="hljs-comment">// res52: AgeApp = AgeApp(</span>
 <span class="hljs-comment">//   age = 0,</span>
 <span class="hljs-comment">//   common = Common(cwd = "working-dir", out = "target")</span>
 <span class="hljs-comment">// )</span>
@@ -894,7 +1045,7 @@ conf.get.as[<span class="hljs-type">AgeApp</span>].get
 nested fields inside the type of the <code>@Inline</code> field are shown in the --help
 message.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-type">Settings</span>[<span class="hljs-type">NameApp</span>].toCliHelp(<span class="hljs-keyword">default</span> = <span class="hljs-type">NameApp</span>())
-<span class="hljs-comment">// res44: String = """--name: String = "John" The user's name</span>
+<span class="hljs-comment">// res53: String = """--name: String = "John" The user's name</span>
 <span class="hljs-comment">// --cwd: String = ""      The working directory</span>
 <span class="hljs-comment">// --out: String = ""      The output directory"""</span>
 </code></pre>
@@ -929,14 +1080,14 @@ following module</p>
 </code></pre>
 <p>To generate html documentation, pass in a default value</p>
 <pre><code class="hljs css language-scala">docs.<span class="hljs-type">Docs</span>.html(<span class="hljs-type">User</span>())
-<span class="hljs-comment">// res46: String = "&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Name&lt;/th&gt;&lt;th&gt;Type&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;th&gt;Default value&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;name&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;String&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Name description&lt;/td&gt;&lt;td&gt;&amp;quot;John&amp;quot;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;age&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;Int&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Age description&lt;/td&gt;&lt;td&gt;42&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;home.address&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;String&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Address description&lt;/td&gt;&lt;td&gt;&amp;quot;Lakelands 2&amp;quot;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;home.country&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;String&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Country description&lt;/td&gt;&lt;td&gt;&amp;quot;Iceland&amp;quot;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;"</span>
+<span class="hljs-comment">// res55: String = "&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Name&lt;/th&gt;&lt;th&gt;Type&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;th&gt;Default value&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;name&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;String&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Name description&lt;/td&gt;&lt;td&gt;&amp;quot;John&amp;quot;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;age&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;Int&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Age description&lt;/td&gt;&lt;td&gt;42&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;home.address&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;String&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Address description&lt;/td&gt;&lt;td&gt;&amp;quot;Lakelands 2&amp;quot;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;home.country&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;String&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Country description&lt;/td&gt;&lt;td&gt;&amp;quot;Iceland&amp;quot;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;"</span>
 </code></pre>
 <p>The output will look like this when rendered in a markdown or html document</p>
 <table><thead><tr><th>Name</th><th>Type</th><th>Description</th><th>Default value</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>String</code></td><td>Name description</td><td>&quot;John&quot;</td></tr><tr><td><code>age</code></td><td><code>Int</code></td><td>Age description</td><td>42</td></tr><tr><td><code>home.address</code></td><td><code>String</code></td><td>Address description</td><td>&quot;Lakelands 2&quot;</td></tr><tr><td><code>home.country</code></td><td><code>String</code></td><td>Country description</td><td>&quot;Iceland&quot;</td></tr></tbody></table>
 <p>The <code>Docs.html</code> method does nothing magical, it's possible to implement custom
 renderings by inspecting <code>Settings[T]</code> directly.</p>
 <pre><code class="hljs css language-scala"><span class="hljs-type">Settings</span>[<span class="hljs-type">User</span>].settings
-<span class="hljs-comment">// res48: List[Setting] = List(</span>
+<span class="hljs-comment">// res57: List[Setting] = List(</span>
 <span class="hljs-comment">//   Setting(Field(name="name",tpe="String",annotations=List(@Description(Name description)),underlying=List())),</span>
 <span class="hljs-comment">//   Setting(Field(name="age",tpe="Int",annotations=List(@Description(Age description)),underlying=List())),</span>
 <span class="hljs-comment">//   Setting(Field(name="home",tpe="Home",annotations=List(),underlying=List(List(Field(name="address",tpe="String",annotations=List(@Description(Address description)),underlying=List()), Field(name="country",tpe="String",annotations=List(@Description(Country description)),underlying=List())))))</span>
@@ -963,7 +1114,7 @@ renderings by inspecting <code>Settings[T]</code> directly.</p>
 flat.map { <span class="hljs-keyword">case</span> (setting, defaultValue) =&gt;
   <span class="hljs-string">s"Setting <span class="hljs-subst">${setting.name}</span> of type <span class="hljs-subst">${setting.tpe}</span> has default value <span class="hljs-subst">$defaultValue</span>"</span>
 }.mkString(<span class="hljs-string">"\n==============\n"</span>)
-<span class="hljs-comment">// res49: String = """Setting name of type String has default value "John"</span>
+<span class="hljs-comment">// res58: String = """Setting name of type String has default value "John"</span>
 <span class="hljs-comment">// ==============</span>
 <span class="hljs-comment">// Setting age of type Int has default value 42</span>
 <span class="hljs-comment">// ==============</span>
@@ -971,4 +1122,4 @@ flat.map { <span class="hljs-keyword">case</span> (setting, defaultValue) =&gt;
 <span class="hljs-comment">// ==============</span>
 <span class="hljs-comment">// Setting home.country of type String has default value "Iceland""""</span>
 </code></pre>
-</span></div></article></div><div class="docs-prevnext"><a class="docs-prev button" href="/metaconfig/docs/getting-started.html"><span class="arrow-prev">← </span><span>Getting started</span></a></div></div></div><nav class="onPageNav"><ul class="toc-headings"><li><a href="#getting-started">Getting started</a></li><li><a href="#conf">Conf</a></li><li><a href="#confparse">Conf.parse</a></li><li><a href="#confprinthocon">Conf.printHocon</a></li><li><a href="#confpatch">Conf.patch</a></li><li><a href="#confdecoder">ConfDecoder</a></li><li><a href="#confdecoderex-and-confdecoderext">ConfDecoderEx and ConfDecoderExT</a><ul class="toc-headings"><li><a href="#decoding-collections">Decoding collections</a></li></ul></li><li><a href="#confencoder">ConfEncoder</a></li><li><a href="#confcodec">ConfCodec</a></li><li><a href="#confcodecex-and-confcodecext">ConfCodecEx and ConfCodecExT</a></li><li><a href="#conferror">ConfError</a></li><li><a href="#configured">Configured</a></li><li><a href="#genericderivesurface">generic.deriveSurface</a></li><li><a href="#genericderivedecoder">generic.deriveDecoder</a><ul class="toc-headings"><li><a href="#limitations">Limitations</a></li></ul></li><li><a href="#renaming-settings">Renaming settings</a><ul class="toc-headings"><li><a href="#metaconfigannotationsectionrename">@metaconfig.annotation.SectionRename</a></li><li><a href="#metaconfigannotationextraname">@metaconfig.annotation.ExtraName</a></li><li><a href="#metaconfigannotationdeprecatedname">@metaconfig.annotation.DeprecatedName</a></li></ul></li><li><a href="#confparsecliargs">Conf.parseCliArgs</a></li><li><a href="#settingstoclihelp">Settings.toCliHelp</a></li><li><a href="#inline">@Inline</a></li><li><a href="#docs">Docs</a></li></ul></nav></div><footer class="nav-footer" id="footer" style="background-color:#290040"><section class="sitemap"><a href="/metaconfig/" class="nav-home"><img src="/metaconfig/img/scalameta-logo.png" alt="Metaconfig" width="66" height="58"/></a><div><h5>Metaconfig Docs</h5><a href="/metaconfig/docs/getting-started.html">Getting started</a></div><div><h5>Community</h5><a href="https://github.com/scalameta/metaconfig" target="_blank"><img src="https://img.shields.io/github/stars/scalameta/metaconfig.svg?color=%23087e8b&amp;label=stars&amp;logo=github&amp;style=social"/></a><a href="https://discord.gg/Aaa58gkhpe" target="_blank"><img src="https://img.shields.io/discord/632642981228314653?logo=discord&amp;style=social"/></a><a href="https://twitter.com/scalameta" target="_blank"><img src="https://img.shields.io/twitter/follow/scalameta.svg?logo=twitter&amp;style=social"/></a></div></section><section class="copyright">Copyright © 2026 Scalameta</section></footer></div></body></html>
+</span></div></article></div><div class="docs-prevnext"><a class="docs-prev button" href="/metaconfig/docs/getting-started.html"><span class="arrow-prev">← </span><span>Getting started</span></a></div></div></div><nav class="onPageNav"><ul class="toc-headings"><li><a href="#getting-started">Getting started</a></li><li><a href="#conf">Conf</a></li><li><a href="#confparse">Conf.parse</a></li><li><a href="#confprinthocon">Conf.printHocon</a></li><li><a href="#confpatch">Conf.patch</a></li><li><a href="#confdecoder">ConfDecoder</a></li><li><a href="#confdecoderex-and-confdecoderext">ConfDecoderEx and ConfDecoderExT</a><ul class="toc-headings"><li><a href="#converting-with-the-state">Converting with the state</a></li><li><a href="#decoding-collections">Decoding collections</a></li><li><a href="#presets">Presets</a></li><li><a href="#overrides">Overrides</a></li></ul></li><li><a href="#confencoder">ConfEncoder</a></li><li><a href="#confcodec">ConfCodec</a></li><li><a href="#confcodecex-and-confcodecext">ConfCodecEx and ConfCodecExT</a></li><li><a href="#conferror">ConfError</a></li><li><a href="#configured">Configured</a></li><li><a href="#genericderivesurface">generic.deriveSurface</a></li><li><a href="#genericderivedecoder">generic.deriveDecoder</a><ul class="toc-headings"><li><a href="#limitations">Limitations</a></li></ul></li><li><a href="#renaming-settings">Renaming settings</a><ul class="toc-headings"><li><a href="#metaconfigannotationsectionrename">@metaconfig.annotation.SectionRename</a></li><li><a href="#metaconfigannotationextraname">@metaconfig.annotation.ExtraName</a></li><li><a href="#metaconfigannotationdeprecatedname">@metaconfig.annotation.DeprecatedName</a></li></ul></li><li><a href="#confparsecliargs">Conf.parseCliArgs</a></li><li><a href="#settingstoclihelp">Settings.toCliHelp</a></li><li><a href="#inline">@Inline</a></li><li><a href="#docs">Docs</a></li></ul></nav></div><footer class="nav-footer" id="footer" style="background-color:#290040"><section class="sitemap"><a href="/metaconfig/" class="nav-home"><img src="/metaconfig/img/scalameta-logo.png" alt="Metaconfig" width="66" height="58"/></a><div><h5>Metaconfig Docs</h5><a href="/metaconfig/docs/getting-started.html">Getting started</a></div><div><h5>Community</h5><a href="https://github.com/scalameta/metaconfig" target="_blank"><img src="https://img.shields.io/github/stars/scalameta/metaconfig.svg?color=%23087e8b&amp;label=stars&amp;logo=github&amp;style=social"/></a><a href="https://discord.gg/Aaa58gkhpe" target="_blank"><img src="https://img.shields.io/discord/632642981228314653?logo=discord&amp;style=social"/></a><a href="https://twitter.com/scalameta" target="_blank"><img src="https://img.shields.io/twitter/follow/scalameta.svg?logo=twitter&amp;style=social"/></a></div></section><section class="copyright">Copyright © 2026 Scalameta</section></footer></div></body></html>
