@@ -197,6 +197,34 @@ Similar to `ConfDecoder` but its `read` method takes an initial state as a param
 rather than as part of the decoder instance definition. `ConfDecoderEx[A]` is an alias
 for `ConfDecoderExT[A, A]`.
 
+### Converting with the state
+
+`convert(conf)` returns a section in the current syntax, such as after a
+section rename. `convert(state, conf)` returns it as `read(state, conf)` reads
+it, for a conversion that depends on the state. Its default calls
+`convert(conf)`.
+
+```scala mdoc:silent
+val doubled = new ConfDecoderEx[Int] {
+  def read(state: Option[Int], conf: Conf): Configured[Int] =
+    ConfDecoderEx[Int].read(state, convert(state, conf))
+  override def convert(conf: Conf): Conf = convert(None, conf)
+  override def convert(state: Option[Int], conf: Conf): Conf = conf match {
+    case Conf.Str("double") => Conf.Num(2 * state.getOrElse(1))
+    case _ => conf
+  }
+}
+```
+
+```scala mdoc
+doubled.convert(Some(21), Conf.Str("double"))
+doubled.read(Some(21), Conf.Str("double"))
+```
+
+Derived decoders and combinators pass on the state that their `read` passes. A
+decoder that wraps another overrides both `convert` methods, passes on the state
+that its `read` passes, and defines `convert(conf)` as `convert(None, conf)`.
+
 ### Decoding collections
 
 If a decoder for type `T` is defined, the package defines implicits to derive

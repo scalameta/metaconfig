@@ -43,7 +43,9 @@ object NoTyposDecoder {
       extends ConfDecoderExT[S, A] {
     override def read(state: Option[S], conf: Conf): Configured[A] =
       checkTypos(conf, dec.read(state, conf))
-    override def convert(conf: Conf): Conf = dec.convert(conf)
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[S], conf: Conf): Conf = dec
+      .convert(state, conf)
   }
 
 }

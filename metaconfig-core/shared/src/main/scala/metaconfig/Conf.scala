@@ -227,6 +227,10 @@ object Conf {
       setting: Setting,
   ): Configured[A] = getEx(state, conf, setting.allNames)
 
+  def convertSettingEx[A](state: A, conf: Conf, setting: Setting)(implicit
+      ev: ConfDecoderEx[A],
+  ): Conf = renameAlternatives(conf, setting, ev.convert(Some(state), _))
+
   private def renameAlternatives(
       conf: Conf,
       setting: Setting,

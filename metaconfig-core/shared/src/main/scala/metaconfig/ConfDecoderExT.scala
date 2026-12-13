@@ -93,7 +93,9 @@ object ConfDecoderExT {
         case Conf.Null() => Configured.ok(None)
         case _ => ev.read(state, conf).map(Some.apply)
       }
-    override def convert(conf: Conf): Conf = ev.convert(conf)
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[S], conf: Conf): Conf = ev
+      .convert(state, conf)
   }
 
   implicit def canBuildOption[A](implicit
@@ -106,7 +108,9 @@ object ConfDecoderExT {
       case Conf.Null() => Configured.ok(None)
       case _ => ev.read(state.flatten, conf).map(Some.apply)
     }
-    override def convert(conf: Conf): Conf = ev.convert(conf)
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[Option[A]], conf: Conf): Conf = ev
+      .convert(state.flatten, conf)
   }
 
   implicit def canBuildEitherT[S, A, B](implicit
@@ -135,7 +139,12 @@ object ConfDecoderExT {
       }
     }
 
-    override def convert(conf: Conf): Conf = evB.convert(evA.convert(conf))
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[Either[A, B]], conf: Conf): Conf = evB
+      .convert(
+        state.flatMap(_.toOption),
+        evA.convert(state.flatMap(_.left.toOption), conf),
+      )
   }
 
   implicit def canBuildStringMapT[S, A, CC[_, _]](implicit
@@ -152,8 +161,9 @@ object ConfDecoderExT {
           Configured.NotOk(ConfError.typeMismatch(expect, conf))
       }
 
-    override def convert(conf: Conf): Conf = conf match {
-      case v: Conf.Obj => CanBuildFromDecoder.convertMap(v, ev)
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[S], conf: Conf): Conf = conf match {
+      case v: Conf.Obj => v.mapValues(ev.convert(state, _))
       case _ => conf
     }
   }
@@ -206,8 +216,9 @@ object ConfDecoderExT {
           Configured.NotOk(ConfError.typeMismatch(expect, conf))
       }
 
-    override def convert(conf: Conf): Conf = conf match {
-      case v: Conf.Lst => CanBuildFromDecoder.convertSeq(v, ev)
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[S], conf: Conf): Conf = conf match {
+      case v: Conf.Lst => v.map(ev.convert(state, _))
       case _ => conf
     }
   }
@@ -253,7 +264,9 @@ object ConfDecoderExT {
       new ConfDecoderExT[S, A] {
         override def read(state: Option[S], conf: Conf): Configured[A] = self
           .read(state, f(conf))
-        override def convert(conf: Conf): Conf = self.convert(f(conf))
+        override def convert(conf: Conf): Conf = convert(None, conf)
+        override def convert(state: Option[S], conf: Conf): Conf = self
+          .convert(state, f(conf))
       }
     def contramapOpt(f: Conf => Option[Conf]): ConfDecoderExT[S, A] =
       contramap(x => f(x).getOrElse(x))
@@ -267,21 +280,27 @@ object ConfDecoderExT {
     def map[B](f: A => B): ConfDecoderExT[S, B] = new ConfDecoderExT[S, B] {
       override def read(state: Option[S], conf: Conf): Configured[B] = self
         .read(state, conf).map(f)
-      override def convert(conf: Conf): Conf = self.convert(conf)
+      override def convert(conf: Conf): Conf = convert(None, conf)
+      override def convert(state: Option[S], conf: Conf): Conf = self
+        .convert(state, conf)
     }
 
     def flatMap[B](f: A => Configured[B]): ConfDecoderExT[S, B] =
       new ConfDecoderExT[S, B] {
         override def read(state: Option[S], conf: Conf): Configured[B] = self
           .read(state, conf).andThen(f)
-        override def convert(conf: Conf): Conf = self.convert(conf)
+        override def convert(conf: Conf): Conf = convert(None, conf)
+        override def convert(state: Option[S], conf: Conf): Conf = self
+          .convert(state, conf)
       }
 
     def orElse(other: ConfDecoderExT[S, A]): ConfDecoderExT[S, A] =
       new ConfDecoderExT[S, A] {
         override def read(state: Option[S], conf: Conf): Configured[A] = self
           .read(state, conf).recoverWithOrCombine(other.read(state, conf))
-        override def convert(conf: Conf): Conf = other.convert(self.convert(conf))
+        override def convert(conf: Conf): Conf = convert(None, conf)
+        override def convert(state: Option[S], conf: Conf): Conf = other
+          .convert(state, self.convert(state, conf))
       }
 
     def noTypos(implicit settings: generic.Settings[A]): ConfDecoderExT[S, A] =
@@ -300,7 +319,9 @@ object ConfDecoderExT {
     ): ConfDecoderExT[S, A] = new ConfDecoderExT[S, A] {
       override def read(state: Option[S], conf: Conf): Configured[A] =
         f(state, conf).getOrElse(self.read(state, conf))
-      override def convert(conf: Conf): Conf = self.convert(conf)
+      override def convert(conf: Conf): Conf = convert(None, conf)
+      override def convert(state: Option[S], conf: Conf): Conf = self
+        .convert(state, conf)
     }
 
   }
