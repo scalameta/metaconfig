@@ -188,32 +188,32 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
   private val c = Str("c")
 
   checkConvert("contramap", stateEcho[Int, Int].contramap(identity), c, 1)(
-    Lst(c, Null()),
+    Lst(c, Str("1")),
     Lst(c, Null()),
   )
 
   checkConvert("map", stateEcho[Int, Int].map(identity), c, 1)(
-    Lst(c, Null()),
+    Lst(c, Str("1")),
     Lst(c, Null()),
   )
 
   checkConvert("flatMap", stateEcho[Int, Int].flatMap(Configured.ok), c, 1)(
-    Lst(c, Null()),
+    Lst(c, Str("1")),
     Lst(c, Null()),
   )
 
   checkConvert("except", stateEcho[Int, Int].except((_, _) => None), c, 1)(
-    Lst(c, Null()),
+    Lst(c, Str("1")),
     Lst(c, Null()),
   )
 
   checkConvert("orElse", stateEcho[Int, Int].orElse(stateEcho), c, 1)(
-    Lst(Lst(c, Null()), Null()),
+    Lst(Lst(c, Str("1")), Str("1")),
     Lst(Lst(c, Null()), Null()),
   )
 
   checkConvert("noTypos", stateEcho[Int, OneParam].noTypos, c, 1)(
-    Lst(c, Null()),
+    Lst(c, Str("1")),
     Lst(c, Null()),
   )
 
@@ -222,42 +222,42 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     stateEcho[Int, OneParam].withSectionRenames("x" -> "y"),
     Obj("x" -> c),
     1,
-  )(Lst(Obj("y" -> c), Null()), Lst(Obj("y" -> c), Null()))
+  )(Lst(Obj("y" -> c), Str("1")), Lst(Obj("y" -> c), Null()))
 
   checkConvert(
     "canBuildOptionT",
     ConfDecoderExT.canBuildOptionT(stateEcho[Int, Int]),
     c,
     1,
-  )(Lst(c, Null()), Lst(c, Null()))
+  )(Lst(c, Str("1")), Lst(c, Null()))
 
   checkConvert(
     "canBuildOption",
     ConfDecoderExT.canBuildOption(stateEcho[Int, Int]),
     c,
     Some(1),
-  )(Lst(c, Null()), Lst(c, Null()))
+  )(Lst(c, Str("1")), Lst(c, Null()))
 
   checkConvert(
     "canBuildEither, left",
     ConfDecoderExT.canBuildEither(stateEcho[Int, Int], stateEcho[String, String]),
     c,
     Left(1),
-  )(Lst(Lst(c, Null()), Null()), Lst(Lst(c, Null()), Null()))
+  )(Lst(Lst(c, Str("1")), Null()), Lst(Lst(c, Null()), Null()))
 
   checkConvert(
     "canBuildEither, right",
     ConfDecoderExT.canBuildEither(stateEcho[Int, Int], stateEcho[String, String]),
     c,
     Right("b"),
-  )(Lst(Lst(c, Null()), Null()), Lst(Lst(c, Null()), Null()))
+  )(Lst(Lst(c, Null()), Str("b")), Lst(Lst(c, Null()), Null()))
 
   checkConvert(
     "canBuildEitherT",
     ConfDecoderExT.canBuildEitherT(stateEcho[Int, Int], stateEcho[Int, String]),
     c,
     1,
-  )(Lst(Lst(c, Null()), Null()), Lst(Lst(c, Null()), Null()))
+  )(Lst(Lst(c, Str("1")), Str("1")), Lst(Lst(c, Null()), Null()))
 
   checkConvert(
     "canBuildSeqT",
@@ -265,7 +265,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       .canBuildSeqT[Int, Int, List](stateEcho, implicitly, implicitly),
     Lst(c),
     1,
-  )(Lst(Lst(c, Null())), Lst(Lst(c, Null())))
+  )(Lst(Lst(c, Str("1"))), Lst(Lst(c, Null())))
 
   checkConvert(
     "canBuildSeq",
@@ -280,7 +280,7 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
       .canBuildStringMapT[Int, Int, Map](stateEcho, implicitly, implicitly),
     Obj("k" -> c),
     1,
-  )(Obj("k" -> Lst(c, Null())), Obj("k" -> Lst(c, Null())))
+  )(Obj("k" -> Lst(c, Str("1"))), Obj("k" -> Lst(c, Null())))
 
   checkConvert(
     "canBuildStringMap",
@@ -294,14 +294,14 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     new ConfCodecExT[Int, Int](ConfEncoder.IntEncoder, stateEcho),
     c,
     1,
-  )(Lst(c, Null()), Lst(c, Null()))
+  )(Lst(c, Str("1")), Lst(c, Null()))
 
   test("convert with state: derived") {
     implicit val field: ConfDecoderEx[Int] = stateEcho
     val dec = generic.deriveDecoderEx(DeriveConfDecoderExSuite.Parent())
     val state = Some(DeriveConfDecoderExSuite.Parent(a = 5))
-    val withState = Obj("a" -> Lst(c, Null()))
-    val withoutState = Obj("a" -> Lst(c, Null()))
+    val withState = Obj("a" -> Lst(c, Str("5")))
+    val withoutState = Obj("a" -> Lst(c, Str("1")))
     assertEquals(dec.convert(state, Obj("a" -> c)), withState)
     assertEquals(dec.convert(None, Obj("a" -> c)), withoutState)
     assertEquals(dec.convert(state, Obj("b" -> c)), Obj("b" -> c))

@@ -164,9 +164,11 @@ private[generic] def deriveConfDecoderExImpl[T: Type](default: Expr[T])(using
           )(using $dec)
         }
 
-  def convert(p: ValDef): Expr[Conf => Conf] = p.tpt.tpe.asType match
+  def convert(p: ValDef): Expr[(Conf, T) => Conf] = p.tpt.tpe.asType match
     case '[t] =>
       val name = Expr(p.name)
+      val getter = clsTpt.classSymbol.get.declaredField(p.name)
+      val fallback = (from: Expr[Any]) => Select(from.asTerm, getter).asExprOf[t]
       val dec = Expr.summon[ConfDecoderEx[t]].getOrElse {
         report.error(
           "Could not find an implicit decoder for type" +
@@ -174,7 +176,13 @@ private[generic] def deriveConfDecoderExImpl[T: Type](default: Expr[T])(using
         )
         ???
       }
-      '{ conf => Conf.convertEx[t](conf, $settings.unsafeGet($name))(using $dec) }
+      '{ (conf, from) =>
+        Conf.convertSettingEx[t](
+          ${ fallback('from) },
+          conf,
+          $settings.unsafeGet($name),
+        )(using $dec)
+      }
 
   if paramss.head.isEmpty then
     '{
@@ -193,14 +201,17 @@ private[generic] def deriveConfDecoderExImpl[T: Type](default: Expr[T])(using
         .map(Tuple.fromArray).map($mir.fromProduct)
     }
     val convertParameters = Expr.ofList(vds.map(convert))
-    val converted =
-      '{ (conf: Conf) => $convertParameters.foldLeft(conf)((acc, f) => f(acc)) }
+    val converted = '{ (conf: Conf, from: T) =>
+      $convertParameters.foldLeft(conf)((acc, f) => f(acc, from))
+    }
 
     '{
       new ConfDecoderExT[T, T]:
         def read(state: Option[T], conf: Conf): Configured[T] =
           $merged(conf, state.getOrElse($default))
-        override def convert(conf: Conf): Conf = $converted(conf)
+        override def convert(conf: Conf): Conf = convert(None, conf)
+        override def convert(state: Option[T], conf: Conf): Conf =
+          $converted(conf, state.getOrElse($default))
     }
   end if
 end deriveConfDecoderExImpl

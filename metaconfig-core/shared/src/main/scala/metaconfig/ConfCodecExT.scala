@@ -21,7 +21,9 @@ class ConfCodecExT[S, A](encoder: ConfEncoder[A], decoder: ConfDecoderExT[S, A])
   def noTypos(implicit settings: Settings[A]): ConfCodecExT[S, A] =
     withDecoder(_.noTypos)
 
-  override def convert(conf: Conf): Conf = decoder.convert(conf)
+  override def convert(conf: Conf): Conf = convert(None, conf)
+  override def convert(state: Option[S], conf: Conf): Conf = decoder
+    .convert(state, conf)
 }
 
 object ConfCodecExT {

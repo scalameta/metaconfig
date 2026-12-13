@@ -73,7 +73,9 @@ object SectionRenameDecoder {
       renameSectionsAnd(conf, dec.read(state, _))
     override def transform(f: SelfType => SelfType): SelfType =
       apply(f(dec), renames)
-    override def convert(conf: Conf): Conf = convertWith(conf, dec)
+    override def convert(conf: Conf): Conf = convert(None, conf)
+    override def convert(state: Option[S], conf: Conf): Conf = dec
+      .convert(state, renameSections(renames)(conf))
   }
 
   @tailrec

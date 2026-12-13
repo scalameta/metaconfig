@@ -178,7 +178,8 @@ class Macros(val c: blackbox.Context) {
       case (accum, param) =>
         val P = param.info.resultType
         val name = param.name.decodedName.toString
-        q"Conf.convertEx[$P]($accum, settings.unsafeGet($name))"
+        val getter = T.member(param.name)
+        q"Conf.convertSettingEx[$P](tmp.$getter, $accum, settings.unsafeGet($name))"
     }
     val tupleExtract = 1.to(params.length)
       .foldLeft(q"t": Tree) { case (accum, _) => q"$accum._1" }
@@ -208,8 +209,14 @@ class Macros(val c: blackbox.Context) {
 
         override def convert(
           conf: _root_.metaconfig.Conf
+        ): _root_.metaconfig.Conf = convert(_root_.scala.None, conf)
+
+        override def convert(
+          state: $optionT,
+          conf: _root_.metaconfig.Conf
         ): _root_.metaconfig.Conf = {
           val settings = $settings
+          val tmp = state.getOrElse($default)
           $converted
         }
       }
