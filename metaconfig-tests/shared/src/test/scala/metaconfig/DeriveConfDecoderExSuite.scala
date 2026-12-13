@@ -411,6 +411,74 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     Lst(Obj("a" -> Str("z")), Null()),
   )
 
+  private val statePresets
+      : PartialFunction[(Option[Nested2], Conf), Nested2] = {
+    case (state, Str("p")) => preset.copy(b = state.fold(preset.b)(_.b))
+    case (Some(state), Str("r")) => state.copy(a = "r")
+  }
+  private val withStatePresets = Nested2.decoderEx
+    .withStatePresets("preset")(statePresets)
+
+  def checkStatePresets(
+      conf: Conf,
+      state: Option[Nested2],
+      out: Either[String, Nested2],
+  )(implicit loc: munit.Location): Unit = test(
+    s"state presets: $conf over $state",
+  )(checkRead(conf, out, state.orNull, withStatePresets))
+
+  checkStatePresets(
+    Obj("preset" -> Str("p")),
+    Some(presetState),
+    Left(unexpected("preset")),
+  )
+
+  private val presetPOverNoneOut = Left(unexpected("preset"))
+  checkStatePresets(Obj("preset" -> Str("p")), None, presetPOverNoneOut)
+
+  checkStatePresets(
+    Obj("preset" -> Str("p"), "a" -> Str("z")),
+    Some(presetState),
+    Left(unexpected("preset")),
+  )
+
+  checkStatePresets(
+    Obj("preset" -> Str("q")),
+    Some(presetState),
+    Left(unexpected("preset")),
+  )
+
+  checkStatePresets(
+    Str("p"),
+    Some(presetState),
+    Left(mismatch(Str("p"), "Object")),
+  )
+
+  checkStatePresets(
+    Str("q"),
+    Some(presetState),
+    Left(mismatch(Str("q"), "Object")),
+  )
+
+  checkStatePresets(
+    Str("r"),
+    Some(presetState),
+    Left(mismatch(Str("r"), "Object")),
+  )
+
+  private val plainROverNoneOut = Left(mismatch(Str("r"), "Object"))
+  checkStatePresets(Str("r"), None, plainROverNoneOut)
+
+  checkConvert(
+    "state presets",
+    stateEcho[Nested2, Nested2].withStatePresets("preset")(statePresets),
+    Obj("preset" -> Str("p")),
+    presetState,
+  )(
+    Lst(Obj("preset" -> Str("p")), Str(presetState.toString)),
+    Lst(Obj("preset" -> Str("p")), Null()),
+  )
+
   private val renameState = Nested2(a = "n2")
 
   // the section's or the state's `a`, followed by the numbers in `x` and `y`

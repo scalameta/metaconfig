@@ -6,14 +6,12 @@ private[metaconfig] class PresetsDecoder[S, A](
     dec: ConfDecoderExT[S, A],
     key: String,
     fconv: PartialFunction[Conf, Conf],
-    presets: PartialFunction[Conf, S],
+    presetOf: (Option[S], Conf) => Option[S],
 ) extends ConfDecoderExT[S, A] with Transformable[ConfDecoderExT[S, A]] {
-
-  private val presetOf = presets.lift
 
   override def read(state: Option[S], conf: Conf): Configured[A] = conf match {
     case obj: Conf.Obj => obj.removeKey(key) match {
-        case Some((value, rest)) => presetOf(convertValue(value)) match {
+        case Some((value, rest)) => presetOf(state, convertValue(value)) match {
             case Some(preset) => dec.read(Some(preset), Conf.Obj(rest))
             case _ => unsupported(value)
           }
@@ -21,7 +19,7 @@ private[metaconfig] class PresetsDecoder[S, A](
       }
     case _ => dec.read(state, conf) match {
         case _: Configured.NotOk =>
-          if (presets.isDefinedAt(convertValue(conf))) ConfError
+          if (presetOf(state, convertValue(conf)).isDefined) ConfError
             .message(s"write '$key = ${conf.show}' inside this section")
             .atPos(conf.pos).notOk
           else unsupported(conf)
@@ -34,7 +32,8 @@ private[metaconfig] class PresetsDecoder[S, A](
     case obj: Conf.Obj => obj.removeKey(key) match {
         case Some((value, rest)) =>
           val converted = convertValue(value)
-          dec.convert(presetOf(converted).orElse(state), Conf.Obj(rest)) match {
+          val base = presetOf(state, converted).orElse(state)
+          dec.convert(base, Conf.Obj(rest)) match {
             case res: Conf.Obj => Conf.Obj((key -> converted) :: res.values)
             case res => res
           }
@@ -44,7 +43,7 @@ private[metaconfig] class PresetsDecoder[S, A](
   }
 
   override def transform(f: SelfType => SelfType): SelfType =
-    new PresetsDecoder(f(dec), key, fconv, presets)
+    new PresetsDecoder(f(dec), key, fconv, presetOf)
 
   private def convertValue(value: Conf): Conf = fconv
     .applyOrElse(value, identity[Conf])
