@@ -52,24 +52,20 @@ abstract class HoconPrinterRoundtripSuiteBase(implicit
   checkRoundtrip(
     """|a."+" = [1]
        |""".stripMargin,
-    Some("path has a leading, trailing, or two adjacent period '.'"),
   )
 
   checkRoundtrip(
     """|a."lang:x" = 1
        |""".stripMargin,
-    Some("Expecting end of input or a comma, got '='"),
   )
 
   checkRoundtrip(
     """|a = "x\\.y"
        |""".stripMargin,
-    Some("backslash followed by '.', this is not a valid escape sequence"),
   )
 
   checkRoundtrip(
     """|a = "x\"y"
        |""".stripMargin,
-    Some("End of input but string quote was still open"),
   )
 }

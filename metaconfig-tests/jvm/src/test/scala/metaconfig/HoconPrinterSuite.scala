@@ -54,7 +54,7 @@ class HoconPrinterSuite extends FunSuite {
 
   check(
     Conf.Obj("a" -> Conf.Obj("+" -> Conf.Lst(Conf.Num(1)))),
-    """|a.+ = [
+    """|a."+" = [
        |  1
        |]
        |""".stripMargin.trim,
@@ -62,7 +62,7 @@ class HoconPrinterSuite extends FunSuite {
 
   check(
     Conf.Obj("a" -> Conf.Obj("lang:x" -> Conf.Num(1))),
-    """|a.lang:x = 1
+    """|a."lang:x" = 1
        |""".stripMargin.trim,
   )
 
@@ -71,17 +71,17 @@ class HoconPrinterSuite extends FunSuite {
   check(
     "string with a backslash",
     Conf.Obj("a" -> Conf.Str("x\\.y")),
-    """a = "x\.y"""",
+    """a = "x\\.y"""",
   )
 
   check(
     "string with a quote",
     Conf.Obj("a" -> Conf.Str("x\"y")),
-    """a = "x"y"""",
+    """a = "x\"y"""",
   )
 
   test("show: string with a quote") {
-    val expected = "\"x\"y\""
+    val expected = "\"x\\\"y\""
     assertNoDiff(Conf.Str("x\"y").show, expected)
   }
 

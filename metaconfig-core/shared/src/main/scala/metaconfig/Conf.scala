@@ -374,7 +374,7 @@ object ConfOps {
     else str.flatMap {
       case '\\' => "\\\\"
       case '\n' => "\\n"
-      case '"' => "\""
+      case '"' => "\\\""
       case other => other.toString
     }
 
