@@ -350,9 +350,18 @@ object ConfDecoderExT {
       new PresetsDecoder[S, A](self, key, fconv, (_, c) => presetOf(c))
     }
 
-    def withStatePresets(key: String)(
-        presets: PartialFunction[(Option[S], Conf), S],
-    ): ConfDecoderExT[S, A] = self
+    /** As `withPresets`, with presets that also receive the state */
+    def withStatePresets(
+        key: String,
+    )(presets: PartialFunction[(Option[S], Conf), S]): ConfDecoderExT[S, A] = {
+      val presetOf = presets.lift
+      new PresetsDecoder[S, A](
+        self,
+        key,
+        PartialFunction.empty,
+        (s, c) => presetOf((s, c)),
+      )
+    }
 
     def except(
         f: (Option[S], Conf) => Option[Configured[A]],

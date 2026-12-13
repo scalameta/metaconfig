@@ -278,10 +278,26 @@ marginsDecoder.read(None, Conf.Str("wide"))
 marginsDecoder.read(None, Conf.Obj("preset" -> Conf.Str("narrow")))
 ```
 
+`withStatePresets(key)(presets)` also passes the state to `presets`, for a
+preset that keeps some settings of the state.
+
+```scala mdoc:silent
+val sameLeftDecoder = generic.deriveDecoderEx(Margins()).noTypos
+  .withStatePresets("preset") { case (state, Conf.Str("wide")) =>
+    Margins(state.fold(0)(_.left), 10)
+  }
+```
+
+```scala mdoc
+sameLeftDecoder.read(Some(Margins(1, 1)), Conf.Obj("preset" -> Conf.Str("wide")))
+```
+
 A preset is written inside its section: HOCON lets a later object replace a
 plain value, so a section given as a preset name would lose it. A section
 rename that produces `key` goes after `withPresets`; one that works on the rest
-of the section goes before it.
+of the section goes before it. Of the latter, only a rename that reads the
+state depends on its side: before `withPresets`, it sees the section's preset
+if the section names one; after it, the state that the decoder receives.
 
 ## ConfEncoder
 

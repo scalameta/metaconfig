@@ -430,43 +430,43 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
   checkStatePresets(
     Obj("preset" -> Str("p")),
     Some(presetState),
-    Left(unexpected("preset")),
+    Right(preset.copy(b = presetState.b)),
   )
 
-  private val presetPOverNoneOut = Left(unexpected("preset"))
+  private val presetPOverNoneOut = Right(preset)
   checkStatePresets(Obj("preset" -> Str("p")), None, presetPOverNoneOut)
 
   checkStatePresets(
     Obj("preset" -> Str("p"), "a" -> Str("z")),
     Some(presetState),
-    Left(unexpected("preset")),
+    Right(preset.copy(a = "z", b = presetState.b)),
   )
 
   checkStatePresets(
     Obj("preset" -> Str("q")),
     Some(presetState),
-    Left(unexpected("preset")),
+    Left("unsupported preset: preset = \"q\""),
   )
 
   checkStatePresets(
     Str("p"),
     Some(presetState),
-    Left(mismatch(Str("p"), "Object")),
+    Left("write 'preset = \"p\"' inside this section"),
   )
 
   checkStatePresets(
     Str("q"),
     Some(presetState),
-    Left(mismatch(Str("q"), "Object")),
+    Left("unsupported preset: preset = \"q\""),
   )
 
   checkStatePresets(
     Str("r"),
     Some(presetState),
-    Left(mismatch(Str("r"), "Object")),
+    Left("write 'preset = \"r\"' inside this section"),
   )
 
-  private val plainROverNoneOut = Left(mismatch(Str("r"), "Object"))
+  private val plainROverNoneOut = Left("unsupported preset: preset = \"r\"")
   checkStatePresets(Str("r"), None, plainROverNoneOut)
 
   checkConvert(
@@ -475,8 +475,8 @@ class DeriveConfDecoderExSuite extends munit.FunSuite {
     Obj("preset" -> Str("p")),
     presetState,
   )(
-    Lst(Obj("preset" -> Str("p")), Str(presetState.toString)),
-    Lst(Obj("preset" -> Str("p")), Null()),
+    Lst(Obj(), Str(preset.copy(b = presetState.b).toString)),
+    Lst(Obj(), Str(preset.toString)),
   )
 
   private val renameState = Nested2(a = "n2")
