@@ -17,12 +17,14 @@ sealed abstract class Position { pos =>
   /** Returns a formatted string of this position including filename/line/caret.
     */
   final def pretty(severity: String, message: String): String = {
-    // Predef.augmentString = work around scala/bug#11125 on JDK 11
-    val content = augmentString(lineContent).linesIterator
-    val sb = new StringBuilder()
-    sb.append(lineInput(severity, message)).append("\n").append(content.next())
-      .append("\n").append(lineCaret).append("\n")
-    content.foreach(line => sb.append(line).append("\n"))
+    val sb = new StringBuilder(lineInput(severity, message)).append("\n")
+    if (pos ne Position.None) {
+      // Predef.augmentString = work around scala/bug#11125 on JDK 11
+      val content = augmentString(lineContent).linesIterator
+      sb.append(if (content.hasNext) content.next() else "").append("\n")
+        .append(lineCaret).append("\n")
+      content.foreach(line => sb.append(line).append("\n"))
+    }
     sb.toString()
   }
 
@@ -45,8 +47,12 @@ sealed abstract class Position { pos =>
     case Position.None => ""
     case range: Position.Range =>
       val start = range.start - range.startColumn
-      val end = range.input.lineToOffset(range.endLine + 1) - 1
-      Position.Range(range.input, start, end).text
+      val endLine = range.endLine
+      val length = input.chars.length
+      val end =
+        if (endLine == input.offsetToLine(length)) length
+        else input.lineToOffset(endLine + 1) - 1
+      Position.Range(input, start, end).text
   }
 }
 
