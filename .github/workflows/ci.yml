@@ -17,6 +17,9 @@ concurrency:
 # Within a worker each command is its own `!cancelled()` step, so a failure
 # never masks its siblings — one run shows all of them.
 
+env:
+  SBT_OPTS: -Dsbt.override.build.repos=true -Dsbt.repository.config=${{ github.workspace }}/.github/sbt-repositories
+
 jobs:
   pr-jvm213-lint: # 2.13 on the JVM, then formatting, scalafix, MiMa, docs
     name: JVM-213, linting, MiMa, docs
